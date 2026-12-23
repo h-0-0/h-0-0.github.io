@@ -1,29 +1,23 @@
 ---
 layout: default
+body: paper
 ---
-
-<div class="post-content">
-  <h1>
-    {{ page.title }}
-  </h1>
-  {% if site.hide_post_date != true %}
-    {% include post-date.html %}
-  {% endif %}
-  {% if page.image %}
-    <div class="featured-image">
-      <img src="{{ site.github.url }}/assets/img/{{ page.image }}">
-    </div>
-  {% endif %}
-  <article>
-    {{ content }}
-  </article>
-  {% if site.hide_post_share != true %}
-    {% include post-share.html %}
-  {% endif %}
-  {% if site.hide_related_posts != true %}
-    {% include related-posts.html %}
-  {% endif %}
-  {% if site.data.settings.disqus.comments %}
-    {% include disqus.html %}
-  {% endif %}
-</div>
+<article class="wrap">
+  <header class="post-head">
+    <h1>{{ page.title }}</h1>
+    <p class="meta"><time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: '%-d %B %Y' }}</time></p>
+  </header>
+  <figure class="post-photo">{% include img.html name=page.image alt=page.image_alt eager=true sizes="(max-width:1100px) 100vw, 1100px" %}</figure>
+  {%- if page.series %}
+  {%- assign parts = site.posts | where: "series", page.series | sort: "part" %}
+  <nav class="series" aria-label="Posts in this series">
+    {%- for p in parts %}
+    <a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>Part {{ p.part }}: {{ p.short }}</a>
+    {%- endfor %}
+  </nav>
+  {%- endif %}
+  <div class="prose">
+{{ content }}
+  </div>
+  <p class="end">Spotted a mistake, or have a question? Email me at jd18380(at)bristol.ac.uk.</p>
+</article>

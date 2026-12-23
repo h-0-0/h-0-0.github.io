@@ -1,19 +1,21 @@
-# Site Build Settings
+title: Henry Bourne
+description: PhD student at the University of Bristol working on privacy in machine learning. Research, writing and photography.
+author: Henry Bourne
+url: https://phd.h-0-0.com
+lang: en-GB
 
-# jekyll-paginate configuration
-paginate:            5
+markdown: kramdown
+highlighter: rouge
+permalink: /:title
+plugins: [jekyll-sitemap, jekyll-feed, jekyll-seo-tag]
+exclude: [scripts, README.md, LICENSE.md, Gemfile, Gemfile.lock, vendor]
 
-# Build settings
-markdown:            kramdown
-highlighter:         rouge
-permalink:           /:title
-plugins:             [jekyll-paginate, jekyll-sitemap, jekyll-feed, jekyll-seo-tag]
+defaults:
+  - scope: { path: "" }
+    values: { image_share: /assets/img/share.jpg }
 
-# Customise atom feed settings (this is where Jekyll-Feed gets configuration information)
-title:		           "H-0-0"
-description:	       "Personal Webpage"
-author:              "H-0-0"
-
-# RSS 2.0 can be used instead of Atom by uncommenting following two lines
-#feed:
-#  path: rss-feed.xml
+nav:
+  - { name: Writing, url: /blog }
+  - { name: Projects, url: /projects }
+  - { name: Photography, url: /photography }
+  - { name: About, url: /about }

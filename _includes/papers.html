@@ -1,0 +1,10 @@
+<ul class="papers">
+{%- for p in site.data.papers %}
+  <li>
+    <h3><a href="{% if p.post %}{{ p.post | relative_url }}{% else %}{{ p.arxiv }}{% endif %}">{{ p.title }}</a></h3>
+    <p class="meta">{{ p.authors }}. {{ p.venue }}</p>
+    <p>{{ p.summary }}</p>
+    <p class="links"><a href="{{ p.arxiv }}">Paper</a> <a href="{{ p.code }}">Code</a></p>
+  </li>
+{%- endfor %}
+</ul>

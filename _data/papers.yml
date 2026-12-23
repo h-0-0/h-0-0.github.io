@@ -1,0 +1,13 @@
+- title: "From Pixels to Privacy-Sensitive Features: An Information-Theoretic Framework for Reconstruction Bounds"
+  authors: Henry Bourne, Robert F. Allison
+  venue: arXiv preprint, 2026
+  summary: A lower bound on how badly every possible attacker must do when reconstructing training data from a model trained with DP-SGD, measured in whichever features matter for privacy.
+  arxiv: https://arxiv.org/abs/2610.13768
+  code: https://github.com/h-0-0/info_reconstruction_bound
+  post: /PixelsToPrivacy
+- title: "Securing Transfer-Learned Networks with Reverse Homomorphic Encryption"
+  authors: Robert Allison, Tomasz Maciążek, Henry Bourne
+  venue: arXiv preprint, 2025
+  summary: Attacks that reconstruct training images from few-shot transfer-learned classifiers, and a defence that encrypts the learned weights instead of the input.
+  arxiv: https://arxiv.org/abs/2505.14323
+  code: https://github.com/h-0-0/RHE

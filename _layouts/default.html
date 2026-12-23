@@ -1,13 +1,40 @@
 <!doctype html>
-<html>
-  {% include head.html %}
-  <body>
-    <div class="container">
-      {% include header.html %}
-      <div class="content-wrapper">
-        {{ content }}
-      </div>
-      {% include footer.html %}
-    </div>
-  </body>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1fb4">
+{% seo %}
+<meta property="og:image" content="{{ page.image_share | absolute_url }}">
+<link rel="icon" href="{{ '/favicon.ico' | relative_url }}">
+<link rel="preload" href="{{ '/assets/fonts/familjen.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Familjen;src:url({{ '/assets/fonts/familjen.woff2' | relative_url }}) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Stix;src:url({{ '/assets/fonts/stix.woff2' | relative_url }}) format("woff2");font-display:swap}
+@font-face{font-family:Stix;src:url({{ '/assets/fonts/stix-italic.woff2' | relative_url }}) format("woff2");font-style:italic;font-display:swap}
+{% include style.css %}
+</style>
+{% feed_meta %}
+{%- if page.math %}
+<link rel="stylesheet" href="{{ '/assets/katex/katex.min.css' | relative_url }}">
+<script defer src="{{ '/assets/katex/katex.min.js' | relative_url }}"></script>
+<script defer src="{{ '/assets/katex/auto-render.min.js' | relative_url }}" onload="renderMathInElement(document.querySelector('.prose'),{throwOnError:false,delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]});document.querySelectorAll('.prose .katex').forEach(k=>{if(!k.closest('.katex-display')&&k.getBoundingClientRect().right>k.closest('.prose').getBoundingClientRect().right+1)k.classList.add('wide')})"></script>
+{%- endif %}
+<script type="speculationrules">{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+</head>
+<body class="{{ page.body | default: layout.body }}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="{{ '/' | relative_url }}">Henry Bourne</a>
+  <nav>{% for n in site.nav %}<a href="{{ n.url | relative_url }}"{% if page.url == n.url %} aria-current="page"{% endif %}>{{ n.name }}</a>{% endfor %}</nav>
+</header>
+<main id="main">
+{{ content }}
+</main>
+<footer>
+  <p>jd18380(at)bristol.ac.uk</p>
+  <p><a href="https://github.com/h-0-0">GitHub</a> <a href="{{ '/feed.xml' | relative_url }}">RSS</a></p>
+  <p>All photographs by Henry Bourne</p>
+</footer>
+</body>
 </html>

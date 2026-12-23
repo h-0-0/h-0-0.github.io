@@ -4,13 +4,19 @@ title: "Noise Contrastive Estimation (1/3) - Binary NCE"
 author: "Henry Bourne"
 categories: blog
 tags: [blog]
-image: diary_95.png
+image: diary-95
+image_alt: A riverbank with pink trees under a teal sky, with a large 0 or 1 scribbled over it in blue
+summary: Fitting a model you cannot normalise by learning to tell data from noise.
+series: nce
+part: 1
+short: Binary NCE
+math: true
 ---
 
 # Noise Contrastive Estimation
 This is the 1st in a series of 3 blog posts I will be writing on Noise Contrastive Estimation (NCE). NCE is an estimation technique used to train a model in an unsupervised way, that means with no teaching signal - for example to perform supervised classification the teaching signal would be the class label corresponding to each training example. 
 
-NCE is often referred to as a self-supervised learning technique, what differentiates it as self-supervised learning is that it uses the data itself to provide the teaching signal. Within self-supervised learning there are two main approaches; generative and contrastive. Generative learning is where the model is trained to generate the data itself, for example a generative model trained on images could be trained to generate images. A famous example of a generative learning technique is the Auto Encoder, introduced by Kingma and Welling in their paper ['Auto-Encoding Variational Bayes'](https://arxiv.org/abs/1312.6114). Contrastive learning is where the model learns by contrasting the data with other 'data' (this could be observed data, noise or synthetic data). Contrastive learning is where the model learns by contrasting the data with other 'data' (this could be observed data, noise or synthetic data). 
+NCE is often referred to as a self-supervised learning technique, what differentiates it as self-supervised learning is that it uses the data itself to provide the teaching signal. Within self-supervised learning there are two main approaches; generative and contrastive. Generative learning is where the model is trained to generate the data itself, for example a generative model trained on images could be trained to generate images. A famous example of a generative learning technique is the Auto Encoder, introduced by Kingma and Welling in their paper ['Auto-Encoding Variational Bayes'](https://arxiv.org/abs/1312.6114). Contrastive learning is where the model learns by contrasting the data with other 'data' (this could be observed data, noise or synthetic data). 
 
 NCE is a contrastive learning technique and is the most well-known. It was first introduced in 2010 by Gutmann and Hyvarinen in their paper ['Noise-contrastive estimation: A new estimation principle for unnormalized statistical models'](http://proceedings.mlr.press/v9/gutmann10a/gutmann10a.pdf).
 
@@ -18,7 +24,7 @@ In this blog post we will focus on binary NCE which is the way NCE was introduce
 
 This blog post aims to be a well laid out and easy to follow rigorous introduction to NCE. This blog post essentially aims to regurgitate the seminal paper into something hopefully more easy to follow. The next blog posts will build on from my writing in this post to expand NCE to the multi-class case (Ranking NCE) and later to information NCE (infoNCE). If you are looking for a more intuitive introduction to NCE or contrastive learning I would recommend looking elsewhere, we will be looking at the maths powering NCE in this blog post!
 
-I am aiming to keep these blogs evolving, so if you have any feedback on this blog or others please leave a comment and I'll aim to address it!
+I am aiming to keep these blogs evolving, so if you have any feedback on this blog or others please email me and I'll aim to address it!
 
 # Binary NCE
 Let's dive straight in! NCE is an estimation principle for parameterized statistical models. That means given a parameterized statistical model and some observed data we can use NCE to estimate the parameters of the model. We can use Binary NCE if we have the following setup: 
@@ -79,7 +85,7 @@ Fitting $$p_{m}(\cdot ; \theta)$$ directly can be difficult if our model and dat
 * $$X=(x_{1}, ..., x_{T})$$, be the observed data, distributed $$p_{d}(\cdot)$$.
 * $$X' = (x'_{1},...,x'_{T})$$, be artificial noise, with distribution $$p_{n}(\cdot)$$.
 
-And let’s turn our problem into a binary classification problem of guessing whether a sample comes from $$p_{d}(\cdot)$$ or￼$$p_{n}(\cdot)$$.
+And let’s turn our problem into a binary classification problem of guessing whether a sample comes from $$p_{d}(\cdot)$$ or $$p_{n}(\cdot)$$.
 
 We can assess how likely some sample, $$u$$, is to have come from our estimate of the pdf, $$p_{m}(\cdot;\alpha)$$, compared to from our noise distribution, $$p_{n}(\cdot)$$, by evaluating the following density ratio:
 <div style="text-align: left">
@@ -204,10 +210,10 @@ This theorem tells us that $$\hat{\theta}_{T}$$ (value of $$\theta$$ that global
 
 This means it tends in probability to both a correct estimate of the un-normalized pdf, $$p_{m}^{0}(\cdot ; \alpha)$$, and the normalization constant, c. This is impossible when using the maximum likelihood!
 
-Again [Assumption 1.1](#A1.1) is easily fulfilled. [Assumption 1.2](#A1.2) and [Assumption 1.3](#A1.3) have similar counterparts in MLE. [Assumption 1.2](#A1.2) means we need $$J_{T}$$￼to converge uniformly in probability to $$J$$. [Assumption 1.3](#A1.3) means we need the objective landscape of $$J_{T}$$ to be fairly peaky around the value of $$\theta^{*}$$.
+Again [Assumption 1.1](#A1.1) is easily fulfilled. [Assumption 1.2](#A1.2) and [Assumption 1.3](#A1.3) have similar counterparts in MLE. [Assumption 1.2](#A1.2) means we need $$J_{T}$$ to converge uniformly in probability to $$J$$. [Assumption 1.3](#A1.3) means we need the objective landscape of $$J_{T}$$ to be fairly peaky around the value of $$\theta^{*}$$.
 
 #### Theorem 1.3 - Asymptotic normality <a id="T1.3"></a>
-$$\sqrt{T} (\hat{\theta}_{T} - \theta^{*})$$ is asymptomatically normal with mean 0 and covariance matrix $$\Sigma$$. Where, 
+$$\sqrt{T} (\hat{\theta}_{T} - \theta^{*})$$ is asymptotically normal with mean 0 and covariance matrix $$\Sigma$$. Where, 
 $$
 \Sigma = \mathcal{I}^{-1} -2\mathcal{I}^{-1} \left[ \int g(x) P(x) p_{d}(x) dx \right] \times \left[\int g(x)^{T} P(x) p_{d}(x) dx \right] \mathcal{I}^{-1}
 $$
