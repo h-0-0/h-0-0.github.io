@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a1fb4">
+<meta name="theme-color" content="#002fa7">
 {% seo %}
 <meta property="og:image" content="{{ page.image_share | absolute_url }}">
 <link rel="icon" href="{{ '/favicon.ico' | relative_url }}">
@@ -24,9 +24,20 @@
 </head>
 <body class="{{ page.body | default: layout.body }}">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top">
-  <a class="name" href="{{ '/' | relative_url }}">Henry Bourne</a>
-  <nav>{% for n in site.nav %}<a href="{{ n.url | relative_url }}"{% if page.url == n.url %} aria-current="page"{% endif %}>{{ n.name }}</a>{% endfor %}</nav>
+<canvas class="air" data-field="grain" aria-hidden="true"></canvas>
+<header class="head">
+  <canvas data-field="relief" data-seed="{{ page.seed | default: page.title.size }}" aria-hidden="true"></canvas>
+  <div class="top">
+    <a class="name" href="{{ '/' | relative_url }}">Henry Bourne</a>
+    <nav>{% for n in site.nav %}<a href="{{ n.url | relative_url }}"{% if page.url == n.url %} aria-current="page"{% endif %}>{{ n.name }}</a>{% endfor %}</nav>
+  </div>
+  {%- if page.url == '/' %}
+  <h1 data-cut><span>Henry</span><br><span>Bourne</span></h1>
+  {%- elsif page.date %}
+  <div class="post-head"><h1>{{ page.title | replace: ' - ', '&nbsp;- ' }}</h1><p><time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: '%-d %B %Y' }}</time></p></div>
+  {%- else %}
+  <h1 data-cut><span>{{ page.title }}</span></h1>
+  {%- endif %}
 </header>
 <main id="main">
 {{ content }}
@@ -34,7 +45,8 @@
 <footer>
   <p>jd18380(at)bristol.ac.uk</p>
   <p><a href="https://github.com/h-0-0">GitHub</a> <a href="{{ '/feed.xml' | relative_url }}">RSS</a></p>
-  <p>All photographs by Henry Bourne</p>
+  <button id="still" type="button" hidden>Hold the page still</button>
 </footer>
+<script src="{{ '/assets/js/living.js' | relative_url }}" defer></script>
 </body>
 </html>

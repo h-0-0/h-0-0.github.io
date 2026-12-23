@@ -9,6 +9,10 @@ Run it locally:
 
 **Add a post:** create `_posts/YYYY-MM-DD-Name.md`, copying the front matter of an existing one. Set `math: true` if it contains equations.
 
-**Add a photo:** `python3 scripts/add-photo.py photo.png my-photo` makes the small web versions. Then list it in `_data/photos.yml` to show it on the photography page.
+**Add a photo:** `python3 scripts/add-photo.py photo.png my-photo` makes the small web versions. Then name it in `_data/photos.yml` (pages) or with `image:` at the top of a post. Each photo is used once.
 
-**Add a paper:** edit `_data/papers.yml`.
+**Add a publication:** edit `_data/papers.yml`.
+
+**Add a poster or presentation:** edit `_data/talks.yml`. The section shows up on the publications page once there is an entry.
+
+**The moving background** is `assets/js/living.js`: one WebGL shader for the contours, the grain and the titles cut out of them. It pauses off screen and holds still for people who prefer reduced motion.

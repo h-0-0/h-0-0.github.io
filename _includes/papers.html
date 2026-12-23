@@ -1,10 +1,8 @@
-<ul class="papers">
+<ul class="rows">
 {%- for p in site.data.papers %}
   <li>
-    <h3><a href="{% if p.post %}{{ p.post | relative_url }}{% else %}{{ p.arxiv }}{% endif %}">{{ p.title }}</a></h3>
-    <p class="meta">{{ p.authors }}. {{ p.venue }}</p>
-    <p>{{ p.summary }}</p>
-    <p class="links"><a href="{{ p.arxiv }}">Paper</a> <a href="{{ p.code }}">Code</a></p>
+    <a href="{% if p.post %}{{ p.post | relative_url }}{% else %}{{ p.arxiv }}{% endif %}"><strong>{{ p.title }}</strong><small>{{ p.summary }}</small></a>
+    <div class="facts"><b>{{ p.venue }}</b><p>{{ p.authors }}</p><p class="links"><a href="{{ p.arxiv }}">Paper</a> <a href="{{ p.code }}">Code</a>{% if p.post %} <a href="{{ p.post | relative_url }}">Blog post</a>{% endif %}</p></div>
   </li>
 {%- endfor %}
 </ul>

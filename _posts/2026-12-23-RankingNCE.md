@@ -5,8 +5,6 @@ author: "Henry Bourne"
 date: 2026-12-23 08:00:00 +0000
 categories: blog
 tags: [blog]
-image: pink-house
-image_alt: A pale house behind pink trees, under a clouded teal sky
 summary: What goes wrong with binary NCE for conditional models, and how picking the real sample out of a line-up fixes it.
 series: nce
 part: 2

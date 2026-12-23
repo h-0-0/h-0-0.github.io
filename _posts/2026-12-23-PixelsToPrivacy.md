@@ -5,8 +5,6 @@ author: "Henry Bourne"
 date: 2026-12-23 10:00:00 +0000
 categories: blog
 tags: [blog]
-image: blue-low
-image_alt: Blurred streaks of pale and deep blue light
 math: true
 summary: Our ICLR 2027 paper on how well anyone could reconstruct your data from a trained model, and how to know before you train it.
 ---

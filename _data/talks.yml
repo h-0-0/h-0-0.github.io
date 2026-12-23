@@ -1,0 +1,6 @@
+# Posters and presentations. The section appears on the publications page once there is an entry:
+# - title: "Title of the poster or talk"
+#   kind: Poster
+#   where: Conference, City
+#   date: May 2027
+#   link: /assets/poster.pdf

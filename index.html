@@ -2,23 +2,20 @@
 layout: default
 body: home
 ---
-<div class="hero">
-  {% include img.html name="blue-top" alt="" eager=true %}
-  <h1>Henry<br>Bourne</h1>
-</div>
 <div class="wrap intro">
   <p>I'm a PhD student at the University of Bristol, working on what machine learning models give away about the data they were trained on.</p>
-  <p>I also take photographs. The ones on this site are mine.</p>
+  <p><a href="{{ '/about' | relative_url }}">More about me</a>, or email jd18380(at)bristol.ac.uk</p>
 </div>
-<section class="band"><div class="wrap">
-  <h2 class="sec">Papers</h2>
+<section class="wrap">
+  <h2>Publications</h2>
   {% include papers.html %}
-</div></section>
-<section class="wrap writing">
-  <h2 class="sec">Writing and projects</h2>
-  <ul class="rows">{% for post in site.posts %}{% include post-row.html %}{% endfor %}</ul>
 </section>
-<a class="strip" href="{{ '/photography' | relative_url }}">
-  {% include img.html name="pink-sky" alt="" %}
-  <span>Photography</span>
-</a>
+{% include photo.html slot="home" %}
+<section class="wrap">
+  <h2>Blog</h2>
+  <ul class="rows">{% for post in site.categories.blog %}{% include post-row.html %}{% endfor %}</ul>
+</section>
+<section class="wrap">
+  <h2>Projects</h2>
+  <ul class="rows">{% for post in site.categories.projects %}{% include post-row.html %}{% endfor %}</ul>
+</section>

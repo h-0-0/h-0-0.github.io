@@ -7,7 +7,7 @@
 Writes assets/img/my-photo-{640,1280,2200}.webp (all metadata, including GPS, is
 stripped) and records its size in _data/images.json. Then use it in a page with
 {% include img.html name="my-photo" alt="..." %}, as `image: my-photo` in a post,
-or add it to _data/photos.yml to show it on the photography page.
+or add it to _data/photos.yml to show it on one of the pages.
 --crop takes left, top, right and bottom as fractions of the photo.
 Needs Pillow: pip install pillow
 """

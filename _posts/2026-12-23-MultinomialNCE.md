@@ -5,8 +5,6 @@ author: "Henry Bourne"
 date: 2026-12-23 09:00:00 +0000
 categories: blog
 tags: [blog]
-image: pink-river
-image_alt: Dark teal water meeting a grey, muddy riverbank
 summary: From the loss behind contrastive learning to a classifier that estimates many density ratios at once.
 series: nce
 part: 3

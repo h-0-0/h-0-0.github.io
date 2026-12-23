@@ -2,6 +2,6 @@
 layout: default
 ---
 <div class="wrap page">
-<h1>{{ page.title }}</h1>
 {{ content }}
 </div>
+{% if page.photo %}{% include photo.html slot=page.photo %}{% endif %}

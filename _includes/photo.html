@@ -1,0 +1,2 @@
+{%- assign ph = site.data.photos[include.slot] -%}
+{%- if ph.name %}<figure class="photo {{ include.slot }}">{% include img.html name=ph.name alt=ph.alt %}</figure>{% endif -%}

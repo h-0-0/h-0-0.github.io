@@ -1,7 +1,8 @@
-# Photos on the photography page, in order. Add files with scripts/add-photo.py.
-- name: diary-66
-  title: Diary 66
-  alt: Streaks of ultramarine and pale blue light with "pip install slune" handwritten across them
-- name: diary-95
-  title: Diary 95
-  alt: A riverbank with pink trees under a teal sky, with a large 0 or 1 scribbled over it in blue
+# One photo per page, each used only once. Add the files with scripts/add-photo.py,
+# then put the name here. A page with no name simply has no photo.
+# Blog and project posts name theirs with `image:` and `image_alt:` at the top of the post.
+home:         { name: , alt: "" }
+publications: { name: , alt: "" }
+blog:         { name: , alt: "" }
+projects:     { name: , alt: "" }
+about:        { name: , alt: "" }

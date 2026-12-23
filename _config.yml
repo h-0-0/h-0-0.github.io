@@ -1,5 +1,5 @@
 title: Henry Bourne
-description: PhD student at the University of Bristol working on privacy in machine learning. Research, writing and photography.
+description: PhD student at the University of Bristol working on privacy in machine learning. Publications, blog posts and projects.
 author: Henry Bourne
 url: https://phd.h-0-0.com
 lang: en-GB
@@ -15,7 +15,7 @@ defaults:
     values: { image_share: /assets/img/share.jpg }
 
 nav:
-  - { name: Writing, url: /blog }
+  - { name: Publications, url: /publications }
+  - { name: Blog, url: /blog }
   - { name: Projects, url: /projects }
-  - { name: Photography, url: /photography }
   - { name: About, url: /about }
