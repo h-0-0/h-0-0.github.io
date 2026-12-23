@@ -3,8 +3,7 @@ description: PhD student at the University of Bristol working on privacy in mach
 author: Henry Bourne
 url: https://phd.h-0-0.com
 lang: en-GB
-look: mosaic # what hides the contours: mosaic, static, redacted or print
-body: paper # the page under them: paper, blue or night
+body: blue # the page under the moving header: blue, paper or night
 scholar: https://scholar.google.com/citations?user=fYY11bkAAAAJ
 
 markdown: kramdown

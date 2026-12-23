@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB" data-look="{{ site.look }}" data-body="{{ site.body }}">
+<html lang="en-GB" data-body="{{ site.body }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,7 +43,6 @@
 {{ content }}
 </main>
 <footer>
-  <canvas data-field="relief" data-flip data-seed="{{ page.title.size | plus: 7 }}" aria-hidden="true"></canvas>
   <p>jd18380(at)bristol.ac.uk</p>
   <p>{% if site.scholar %}<a href="{{ site.scholar }}">Google Scholar</a> {% endif %}<a href="https://github.com/h-0-0">GitHub</a> <a href="{{ '/feed.xml' | relative_url }}">RSS</a></p>
   <button id="still" type="button" hidden>Hold the page still</button>
