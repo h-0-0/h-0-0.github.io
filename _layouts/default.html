@@ -1,9 +1,37 @@
 <!doctype html>
-<html lang="en-GB" data-body="{{ site.body }}">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#002fa7">
+<script>
+// Light or dark: the device decides until the button in the menu does. Runs before anything is drawn.
+(() => {
+  const root = document.documentElement, device = matchMedia('(prefers-color-scheme:dark)');
+  const now = () => root.dataset.mode || (device.matches ? 'dark' : 'light');
+  const show = () => {
+    const button = document.querySelector('.mode'); if (!button) return;
+    button.hidden = false; button.dataset.now = now(); button.setAttribute('aria-label', `Switch to ${now() === 'dark' ? 'light' : 'dark'} mode`);
+  };
+  const load = () => {
+    let mode; try { mode = localStorage.getItem('mode'); } catch {}
+    if (mode === 'light' || mode === 'dark') root.dataset.mode = mode; else delete root.dataset.mode;
+    show();
+  };
+  load();
+  document.addEventListener('DOMContentLoaded', () => {
+    show();
+    document.querySelector('.mode').addEventListener('click', () => {
+      const next = now() === 'dark' ? 'light' : 'dark', same = next === (device.matches ? 'dark' : 'light');
+      try { if (same) localStorage.removeItem('mode'); else localStorage.setItem('mode', next); } catch {}
+      if (same) delete root.dataset.mode; else root.dataset.mode = next;
+      show();
+    });
+  });
+  device.addEventListener('change', show);
+  addEventListener('storage', load); addEventListener('pageshow', load); document.addEventListener('prerenderingchange', load);
+})();
+</script>
 {% seo %}
 <meta property="og:image" content="{{ page.image_share | absolute_url }}">
 <link rel="icon" href="{{ '/favicon.ico' | relative_url }}">
@@ -22,14 +50,15 @@
 {%- endif %}
 <script type="speculationrules">{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </head>
-<body class="{{ page.body | default: layout.body }}">
+<body class="{{ page.body }}">
 <a class="skip" href="#main">Skip to content</a>
 <canvas class="air" data-field="grain" aria-hidden="true"></canvas>
 <header class="head">
   <canvas data-field="relief" data-seed="{{ page.seed | default: page.title.size }}" aria-hidden="true"></canvas>
   <div class="top">
     <a class="name" href="{{ '/' | relative_url }}">Henry Bourne</a>
-    <nav>{% for n in site.nav %}<a href="{{ n.url | relative_url }}"{% if page.url == n.url %} aria-current="page"{% endif %}>{{ n.name }}</a>{% endfor %}</nav>
+    <nav>{% for n in site.nav %}<a href="{{ n.url | relative_url }}"{% if page.url == n.url %} aria-current="page"{% endif %}>{{ n.name }}</a>{% endfor %}
+    <button class="mode" type="button" hidden><svg viewBox="0 0 11 11" aria-hidden="true"><path class="moon" d="M3 0h3v1h-3zM2 1h3v1h-3zM1 2h3v1h-3zM1 3h3v1h-3zM0 4h4v1h-4zM0 5h4v1h-4zM0 6h5v1h-5zM1 7h5v1h-5zM9 7h2v1h-2zM1 8h9v1h-9zM2 9h7v1h-7zM4 10h3v1h-3z"/><path class="sun" d="M5 0h1v1h-1zM1 1h1v1h-1zM9 1h1v1h-1zM4 2h3v1h-3zM3 3h5v1h-5zM2 4h7v1h-7zM0 5h1v1h-1zM2 5h7v1h-7zM10 5h1v1h-1zM2 6h7v1h-7zM3 7h5v1h-5zM4 8h3v1h-3zM1 9h1v1h-1zM9 9h1v1h-1zM5 10h1v1h-1z"/></svg></button></nav>
   </div>
   {%- if page.url == '/' %}
   <h1 data-cut><span>Henry</span><br><span>Bourne</span></h1>

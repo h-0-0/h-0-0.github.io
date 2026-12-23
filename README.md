@@ -15,4 +15,6 @@ Run it locally:
 
 **Add a poster or presentation:** edit `_data/talks.yml`. The section shows up on the publications page once there is an entry.
 
-**The moving background** is `assets/js/living.js`: one WebGL shader for the pattern, the grain and the titles cut out of them. `body` in `_config.yml` picks the page under it: `blue`, `paper` or `night` (with `blue`, posts are still on paper). It pauses off screen and holds still for people who prefer reduced motion.
+**The moving background** is `assets/js/living.js`: one WebGL shader for the pattern, the grain and the titles cut out of them. It pauses off screen and holds still for people who prefer reduced motion.
+
+**Light and dark:** the colours for both are at the top of `_includes/style.css`. The page follows the visitor's device until they press the button in the menu.

@@ -173,6 +173,7 @@ function label() {
 button?.addEventListener('click', () => { held = !held; try { localStorage.setItem('still', held ? '1' : '0'); } catch {} label(); go(); });
 calm.addEventListener('change', () => { label(); go(); });
 dark.addEventListener('change', measure);
+new MutationObserver(measure).observe(root, { attributeFilter: ['data-mode'] });
 document.addEventListener('visibilitychange', go);
 addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; if (!aim) { mouse.x = e.clientX; mouse.y = e.clientY; } mouse.tx = e.clientX; mouse.ty = e.clientY; aim = .3; }, { passive: true });
 let lifted;
