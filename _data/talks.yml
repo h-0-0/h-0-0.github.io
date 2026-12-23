@@ -3,6 +3,7 @@
 #   kind: Poster
 #   where: Conference, City
 #   date: May 2027
+#   events: ["Conference, City, May 2027", "Another, City, June 2027"]   (instead of where and date, if shown more than once)
 #   link: /assets/poster.pdf
 #   image: /assets/img/poster.webp   (optional)
 # To link it from the paper as well, add `poster:` to the paper in papers.yml.

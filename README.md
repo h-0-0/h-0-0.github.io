@@ -19,4 +19,4 @@ Run it locally:
 
 **Light and dark:** the colours for both are at the top of `_includes/style.css`. The page follows the visitor's device until they press the button in the menu.
 
-**Chaos mode:** `assets/js/chaos.js`, only fetched when someone presses "Blow the privacy budget" in the footer or types `pwned`. It moves copies of the words around on a layer above the page, then takes the layer away. Off for people who prefer reduced motion.
+**Chaos mode:** `assets/js/chaos.js`, only fetched when someone presses "Blow the privacy budget" in the footer or types `pwned`. Epsilon takes just over a minute to run out and the page gets wilder as it climbs; change `DECADE` at the top of the file to make it faster or slower. It moves copies of the words around on a layer above the page, then takes the layer away. Off for people who prefer reduced motion.

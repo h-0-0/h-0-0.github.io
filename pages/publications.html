@@ -9,7 +9,7 @@ photo: publications
 <h2>Posters and presentations</h2>
 <ul class="rows">
 {%- for t in site.data.talks %}
-  <li{% if t.image %} class="with-image"{% endif %}>{% if t.image %}<a href="{{ t.link | relative_url }}" tabindex="-1" aria-hidden="true"><img src="{{ t.image | relative_url }}" alt="" width="560" height="793" loading="lazy"></a>{% endif %}<div>{% if t.link %}<a href="{{ t.link | relative_url }}"><strong>{{ t.title }}</strong></a>{% else %}<strong>{{ t.title }}</strong>{% endif %}<div class="facts"><b>{{ t.kind }}</b><p>{{ t.where }}, {{ t.date }}</p></div></div></li>
+  <li{% if t.image %} class="with-image"{% endif %}>{% if t.image %}<a href="{{ t.link | relative_url }}" tabindex="-1" aria-hidden="true"><img src="{{ t.image | relative_url }}" alt="" width="560" height="793" loading="lazy"></a>{% endif %}<div>{% if t.link %}<a href="{{ t.link | relative_url }}"><strong>{{ t.title }}</strong></a>{% else %}<strong>{{ t.title }}</strong>{% endif %}<div class="facts"><b>{{ t.kind }}</b><p>{% if t.events %}{{ t.events | join: '<br>' }}{% else %}{{ t.where }}, {{ t.date }}{% endif %}</p></div></div></li>
 {%- endfor %}
 </ul>
 {%- endif %}

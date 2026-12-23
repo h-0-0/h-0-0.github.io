@@ -51,7 +51,7 @@ void main(){
     vec2 q = stir(at / 230., time * .12), drift = vec2(sin(q.y * 1.3 + .4), cos(q.x * 1.3 - .9));
     float shore = size.y - 13. + 6. * sin(at.x / 83. + t * 3.) + 4. * sin(at.x / 31. - t * 4.) + fray.y * 5.;
     // In chaos mode (chaos.js) the pattern spreads over the whole page, a block at a time.
-    if (flood > .5 ? hash(floor(local / 48.) + 5.) > wild * 1.02 : local.y > shore) { gl_FragColor = vec4(0.); return; }
+    if (flood > 0. ? hash(floor(local / 48.) + 5.) > flood * 1.02 : local.y > shore) { gl_FragColor = vec4(0.); return; }
     // Blocks, or where fully opened up, the contours they were hiding.
     vec3 k = pixels(local + fray * 1.4, t, size.x < 600. ? 72. : 96.);
     float h = height(at + fray * 3., t), clear = step(.66, tide(at, local, t) + fray.x * .03);
@@ -96,23 +96,25 @@ const u = {}; for (const n of 'size origin pointer ink scale time frame lift rel
 
 const root = document.documentElement, dark = matchMedia('(prefers-color-scheme:dark)'), calm = matchMedia('(prefers-reduced-motion:reduce)');
 const button = document.getElementById('still');
-let quality = 1, slow = false, held = false, costs = [], last = 0, waiting = 0, lift = 0, aim = 0, wild = 0, extra = 0, before = 0;
+let quality = 1, slow = false, held = false, costs = [], last = 0, waiting = 0, lift = 0, aim = 0, wild = 0, flood = 0, extra = 0, before = 0;
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 try { held = localStorage.getItem('still') === '1'; } catch {}
 
 const all = surfaces.map((canvas) => ({ canvas, ctx: canvas.getContext('2d'), relief: canvas.dataset.field === 'relief',
-  seed: +canvas.dataset.seed || 0, words: canvas.parentElement.querySelector('[data-cut]'), seen: true, w: 0, h: 0 }));
+  seed: +canvas.dataset.seed || 0, words: canvas.dataset.field === 'relief' ? canvas.parentElement.querySelector('[data-cut]') : null, seen: true, w: 0, h: 0 }));
 
 // The page title, as a picture the shader can cut out of the contours.
 function letters(s) {
   s.cut = 0;
-  if (wild || !s.words || !('letterSpacing' in CanvasRenderingContext2D.prototype)) return;
+  if (!s.words || !('letterSpacing' in CanvasRenderingContext2D.prototype)) return;
   const m = document.createElement('canvas'), c = m.getContext('2d'), box = s.canvas.getBoundingClientRect(), css = getComputedStyle(s.words);
   m.width = Math.round(s.w * s.scale); m.height = Math.round(s.h * s.scale);
   c.scale(s.scale, s.scale); c.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`; c.letterSpacing = css.letterSpacing;
   for (const line of s.words.querySelectorAll('span')) {
-    const r = line.getBoundingClientRect();
-    c.fillText(line.textContent, r.left - box.left, r.top - box.top + c.measureText('H').fontBoundingBoxAscent);
+    const r = line.getBoundingClientRect(), y = r.top - box.top + c.measureText('H').fontBoundingBoxAscent, text = line.firstChild;
+    if (!s.gone?.length) { c.fillText(line.textContent, r.left - box.left, y); continue; }
+    const at = document.createRange(); // chaos mode: some letters have come loose, so draw the others one by one
+    for (let i = 0; i < text.length; i++) if (!s.gone.some((g) => g.startContainer === text && g.startOffset === i)) { at.setStart(text, i); at.setEnd(text, i + 1); c.fillText(text.data[i], at.getBoundingClientRect().left - box.left, y); }
   }
   s.texture = s.texture || gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, s.texture);
@@ -145,7 +147,7 @@ function draw(only) {
     gl.uniform2f(u.size, s.w, s.h); gl.uniform2f(u.origin, s.seed * 417, s.seed * 263); gl.uniform1f(u.scale, s.scale);
     gl.uniform2f(u.pointer, mouse.x - box.left, mouse.y - box.top); gl.uniform1f(u.lift, lift);
     gl.uniform1f(u.time, now + extra); gl.uniform1f(u.frame, Math.floor(now * 12) % 1024);
-    gl.uniform1f(u.relief, +(s.relief || s.flood)); gl.uniform1f(u.wild, wild); gl.uniform1f(u.flood, +s.flood); gl.uniform1f(u.cut, s.cut); gl.uniform4fv(u.ink, s.ink);
+    gl.uniform1f(u.relief, +(s.relief || s.flood)); gl.uniform1f(u.wild, wild); gl.uniform1f(u.flood, s.flood ? flood : 0); gl.uniform1f(u.cut, s.cut); gl.uniform4fv(u.ink, s.ink);
     if (s.cut) gl.bindTexture(gl.TEXTURE_2D, s.texture);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     s.ctx.globalCompositeOperation = 'copy';
@@ -178,7 +180,7 @@ calm.addEventListener('change', () => { label(); go(); });
 dark.addEventListener('change', measure);
 new MutationObserver(measure).observe(root, { attributeFilter: ['data-mode'] });
 document.addEventListener('visibilitychange', go);
-document.addEventListener('wild', (e) => { const turned = !wild !== !e.detail; wild = e.detail; if (turned) measure(); else if (!moving()) draw(); go(); });
+document.addEventListener('wild', (e) => { const turned = !wild !== !e.detail.wild; ({ wild, flood } = e.detail); if (!wild) for (const s of all) s.gone = null; if (turned) measure(); else if (!moving()) draw(); go(); });
 addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; if (!aim) { mouse.x = e.clientX; mouse.y = e.clientY; } mouse.tx = e.clientX; mouse.ty = e.clientY; aim = .3; }, { passive: true });
 let lifted;
 addEventListener('pointerdown', (e) => {
@@ -192,6 +194,7 @@ const watch = new IntersectionObserver((list) => {
   if (moving()) go(); else for (const s of all) if (s.seen && !s.drawn) draw(s); // held still: paint each part once
 }, { rootMargin: '100px' });
 all.forEach((s) => watch.observe(s.canvas));
+document.addEventListener('letter', ({ detail }) => { const s = all.find((o) => o.words); if (s) { (s.gone ||= []).push(detail); letters(s); if (!moving()) draw(); } });
 let settle; new ResizeObserver(() => { clearTimeout(settle); settle = setTimeout(measure, 60); }).observe(document.body);
 label(); measure(); go(); root.classList.add('alive');
 document.fonts?.ready.then(measure);
