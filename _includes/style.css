@@ -38,7 +38,7 @@ a:hover{text-decoration-thickness:.15em}
 .mode svg{width:1.25rem;height:1.25rem;fill:currentColor;shape-rendering:crispEdges}.mode[data-now=dark] .moon,.mode[data-now=light] .sun{display:none}
 footer{color:var(--soft);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.3rem 2rem;padding:2rem var(--edge);margin-top:auto}
 footer p,footer div{margin:0}footer a{margin-right:1rem}
-footer button{margin-left:1rem}footer button:first-child{margin-left:0}
+footer button{margin-left:1rem}footer button:first-child,footer [hidden]+button{margin-left:0}
 footer button,.cite{font:inherit;color:var(--link);background:none;border:0;padding:.4rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:.07em}
 
 /* home and list pages */
