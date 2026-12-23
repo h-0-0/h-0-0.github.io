@@ -2,7 +2,18 @@
 {%- for p in site.data.papers %}
   <li>
     <a href="{% if p.post %}{{ p.post | relative_url }}{% else %}{{ p.arxiv }}{% endif %}"><strong>{{ p.title }}</strong><small>{{ p.summary }}</small></a>
-    <div class="facts"><b>{{ p.venue }}</b><p>{{ p.authors }}</p><p class="links"><a href="{{ p.arxiv }}">Paper</a> <a href="{{ p.code }}">Code</a>{% if p.post %} <a href="{{ p.post | relative_url }}">Blog post</a>{% endif %}</p></div>
+    <div class="facts"><b>{{ p.venue }}</b><p>{{ p.authors }}</p><p class="links"><a href="{{ p.arxiv }}">Paper</a> <a href="{{ p.code }}">Code</a>{% if p.post %} <a href="{{ p.post | relative_url }}">Blog post</a>{% endif %} <button class="cite" type="button" aria-expanded="false" aria-controls="cite-{{ forloop.index }}">Cite</button></p></div>
+    <pre id="cite-{{ forloop.index }}" class="bib" tabindex="0" hidden>{{ p.bibtex | strip | xml_escape }}</pre>
   </li>
 {%- endfor %}
 </ul>
+<script>
+// Cite: show the BibTeX and copy it.
+for (const b of document.querySelectorAll('.cite')) b.onclick = async () => {
+  const bib = document.getElementById(b.getAttribute('aria-controls')), open = bib.hidden;
+  bib.hidden = !open; b.setAttribute('aria-expanded', open); b.textContent = 'Cite';
+  if (!open) return;
+  try { await navigator.clipboard.writeText(bib.textContent); b.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren(bib); }
+};
+</script>

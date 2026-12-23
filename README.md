@@ -11,8 +11,8 @@ Run it locally:
 
 **Add a photo:** `python3 scripts/add-photo.py photo.png my-photo` makes the small web versions. Then name it in `_data/photos.yml` (pages) or with `image:` at the top of a post. Each photo is used once.
 
-**Add a publication:** edit `_data/papers.yml`.
+**Add a publication:** edit `_data/papers.yml`. Its `bibtex` is what the Cite button copies.
 
 **Add a poster or presentation:** edit `_data/talks.yml`. The section shows up on the publications page once there is an entry.
 
-**The moving background** is `assets/js/living.js`: one WebGL shader for the contours, the grain and the titles cut out of them. It pauses off screen and holds still for people who prefer reduced motion.
+**The moving background** is `assets/js/living.js`: one WebGL shader for the pattern, the grain and the titles cut out of them. `look` in `_config.yml` picks the pattern: `contours` or `cells`. It pauses off screen and holds still for people who prefer reduced motion.

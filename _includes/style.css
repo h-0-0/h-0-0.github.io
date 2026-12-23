@@ -19,7 +19,7 @@ a:hover{text-decoration-thickness:.15em}
 .alive .head{background:none}
 .head canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .head h1{margin:auto var(--edge) 0;font-size:clamp(3.1rem,12vw,9.5rem);font-weight:700;line-height:.9;letter-spacing:-.045em;padding:clamp(1.5rem,6vw,4.5rem) 0 clamp(2.6rem,5vw,4rem)}
-.head h1[data-cut] span{margin-left:-.05em}.head h1.cut{color:transparent}
+.head h1[data-cut] span{margin-left:-.02em}.home .head h1 span{margin-left:-.05em}.head h1.cut{color:transparent}
 .home .head{min-height:min(88vh,900px)}
 .home .head h1{font-size:clamp(5rem,23vw,19rem);line-height:.78;letter-spacing:-.06em;padding-bottom:clamp(3rem,6vw,5rem)}
 .home .name{visibility:hidden}
@@ -33,7 +33,7 @@ a:hover{text-decoration-thickness:.15em}
 .name{font-weight:700}
 footer{color:var(--soft);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.3rem 2rem;padding:2rem var(--edge);margin-top:auto}
 footer p{margin:0}footer a{margin-right:1rem}
-footer button{font:inherit;color:var(--link);background:none;border:0;padding:.4rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:.07em}
+footer button,.cite{font:inherit;color:var(--link);background:none;border:0;padding:.4rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:.07em}
 
 /* lines drawn by hand */
 .rows li::before,.series::before,.series::after,.end::before{content:"";display:block;height:7px;background:var(--line);-webkit-mask:var(--pen);mask:var(--pen);--pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='7'%3E%3Cpath d='M0 3.2C60 1.6 110 4.8 180 3.9S290 1.7 360 2.7 480 5.4 560 4.1 670 1.8 740 2.5 850 4.5 900 3.2L900 4.5C850 5.7 800 3.6 740 3.7S640 4.9 560 5.6 430 4 360 3.8 250 4.7 180 5.4 60 2.9 0 4.5Z'/%3E%3C/svg%3E") 0 0/900px 7px repeat-x}
@@ -47,14 +47,15 @@ section,.page{padding-block:clamp(1.8rem,4vw,3.4rem)}
 section h2,.page h2{font-size:clamp(2.2rem,5.5vw,3.8rem);letter-spacing:-.035em;margin-bottom:clamp(1rem,2.5vw,1.8rem)}
 .rows{list-style:none;margin:0;padding:0}
 .rows+h2{margin-top:clamp(3rem,7vw,5rem)}
-.rows li{display:grid;grid-template-columns:minmax(0,1fr) 15rem;gap:0 clamp(1.5rem,5vw,4rem);padding-bottom:clamp(1.5rem,3vw,2.3rem)}
+.rows li{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:0 clamp(1.5rem,5vw,4rem);padding-bottom:clamp(1.5rem,3vw,2.3rem)}
 .rows li::before{grid-column:1/-1;margin-bottom:clamp(1rem,2vw,1.4rem)}
 .rows li>a{text-decoration:none}
 .rows strong{display:block;font-size:clamp(1.35rem,2.7vw,2rem);line-height:1.12;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
 .rows li>a:hover strong{text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.15em}
 .rows small{display:block;font-size:1.0625rem;color:var(--soft);margin-top:.6rem;max-width:36em}
 .rows time,.facts{color:var(--soft);padding-top:.25rem}
-.facts b{color:var(--ink);font-weight:600}.facts p{margin:0}.links a{margin-right:.9rem}
+.facts b{color:var(--ink);font-weight:600}.facts p{margin:0}.links a{margin-right:.9rem;white-space:nowrap}.facts .cite{padding:0}
+.bib{grid-column:1/-1;margin:1.2rem 0 0;padding:1rem 1.2rem;background:var(--deep);color:#dfe8ff;font:.95rem/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .photo{margin:clamp(1rem,3vw,2rem) 0}.photo img{max-height:88vh;object-fit:cover}
 .lede{font-size:clamp(1.25rem,2.3vw,1.6rem);line-height:1.38;max-width:33em}
 .about{display:flex;flex-wrap:wrap-reverse;gap:2rem clamp(2rem,6vw,5rem);align-items:start}

@@ -3,6 +3,8 @@ description: PhD student at the University of Bristol working on privacy in mach
 author: Henry Bourne
 url: https://phd.h-0-0.com
 lang: en-GB
+look: contours # the moving background: contours or cells
+scholar: # Google Scholar profile address; the links to it appear once this is set
 
 markdown: kramdown
 highlighter: rouge

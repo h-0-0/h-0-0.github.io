@@ -5,9 +5,27 @@
   arxiv: https://arxiv.org/abs/2610.13768
   code: https://github.com/h-0-0/info_reconstruction_bound
   post: /PixelsToPrivacy
+  bibtex: |
+    @inproceedings{bourne2027pixels,
+      title     = {From Pixels to Privacy-Sensitive Features: An Information-Theoretic Framework for Reconstruction Bounds},
+      author    = {Bourne, Henry and Allison, Robert F.},
+      booktitle = {International Conference on Learning Representations},
+      year      = {2027},
+      url       = {https://arxiv.org/abs/2610.13768}
+    }
 - title: "Securing Transfer-Learned Networks with Reverse Homomorphic Encryption"
   authors: Robert Allison, Tomasz Maciążek, Henry Bourne
   venue: arXiv preprint, 2025
   summary: Attacks that reconstruct training images from few-shot transfer-learned classifiers, and a defence that encrypts the learned weights instead of the input.
   arxiv: https://arxiv.org/abs/2505.14323
   code: https://github.com/h-0-0/RHE
+  bibtex: |
+    @misc{allison2025securing,
+      title         = {Securing Transfer-Learned Networks with Reverse Homomorphic Encryption},
+      author        = {Allison, Robert and Maci{\k{a}}{\.z}ek, Tomasz and Bourne, Henry},
+      year          = {2025},
+      eprint        = {2505.14323},
+      archivePrefix = {arXiv},
+      primaryClass  = {cs.CR},
+      url           = {https://arxiv.org/abs/2505.14323}
+    }

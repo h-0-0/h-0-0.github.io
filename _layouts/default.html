@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-look="{{ site.look }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,7 +44,7 @@
 </main>
 <footer>
   <p>jd18380(at)bristol.ac.uk</p>
-  <p><a href="https://github.com/h-0-0">GitHub</a> <a href="{{ '/feed.xml' | relative_url }}">RSS</a></p>
+  <p>{% if site.scholar %}<a href="{{ site.scholar }}">Google Scholar</a> {% endif %}<a href="https://github.com/h-0-0">GitHub</a> <a href="{{ '/feed.xml' | relative_url }}">RSS</a></p>
   <button id="still" type="button" hidden>Hold the page still</button>
 </footer>
 <script src="{{ '/assets/js/living.js' | relative_url }}" defer></script>
