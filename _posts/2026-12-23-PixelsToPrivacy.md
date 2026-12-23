@@ -8,10 +8,10 @@ tags: [blog]
 image: blue-low
 image_alt: Blurred streaks of pale and deep blue light
 math: true
-summary: Our new paper on how well anyone could reconstruct your data from a trained model, and how to know before you train it.
+summary: Our ICLR 2027 paper on how well anyone could reconstruct your data from a trained model, and how to know before you train it.
 ---
 
-Robert Allison and I have a new paper out: *From Pixels to Privacy-Sensitive Features: An Information-Theoretic Framework for Reconstruction Bounds*.
+My paper with Robert Allison, *From Pixels to Privacy-Sensitive Features: An Information-Theoretic Framework for Reconstruction Bounds*, has been accepted at ICLR 2027!
 
 <p class="links"><a href="https://arxiv.org/abs/2610.13768">Read it on arXiv</a> or <a href="https://github.com/h-0-0/info_reconstruction_bound">get the code</a></p>
 

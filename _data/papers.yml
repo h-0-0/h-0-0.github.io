@@ -1,6 +1,6 @@
 - title: "From Pixels to Privacy-Sensitive Features: An Information-Theoretic Framework for Reconstruction Bounds"
   authors: Henry Bourne, Robert F. Allison
-  venue: arXiv preprint, 2026
+  venue: ICLR 2027
   summary: A lower bound on how badly every possible attacker must do when reconstructing training data from a model trained with DP-SGD, measured in whichever features matter for privacy.
   arxiv: https://arxiv.org/abs/2610.13768
   code: https://github.com/h-0-0/info_reconstruction_bound
