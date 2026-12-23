@@ -11,7 +11,7 @@ const gl = glc.getContext('webgl', { alpha: true, antialias: false, depth: false
 if (!gl || !surfaces.length) return;
 
 const frag = `precision highp float;
-uniform vec2 size, origin, pointer; uniform vec4 ink; uniform float scale, time, frame, lift, relief, cut; uniform sampler2D type;
+uniform vec2 size, origin, pointer; uniform vec4 ink; uniform float scale, time, frame, lift, relief, cut, wild, flood; uniform sampler2D type;
 float hash(vec2 p){ vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 stir(vec2 p, float t){ for (int i = 1; i <= 4; i++){ float k = float(i); p += (.6 / k) * sin(k * 1.35 * p.yx + t * (.55 + .2 * k) + k * 1.7); } return p; }
 // The hidden picture: 0 to 1, slowly flowing.
@@ -50,13 +50,15 @@ void main(){
     vec2 fray = vec2(hash(cell + frame * vec2(17.13, 31.71)), hash(cell * 1.37 + frame * vec2(5.3, 11.9) + 7.)) - .5;
     vec2 q = stir(at / 230., time * .12), drift = vec2(sin(q.y * 1.3 + .4), cos(q.x * 1.3 - .9));
     float shore = size.y - 13. + 6. * sin(at.x / 83. + t * 3.) + 4. * sin(at.x / 31. - t * 4.) + fray.y * 5.;
-    if (local.y > shore) { gl_FragColor = vec4(0.); return; }
+    // In chaos mode (chaos.js) the pattern spreads over the whole page, a block at a time.
+    if (flood > .5 ? hash(floor(local / 48.) + 5.) > wild * 1.02 : local.y > shore) { gl_FragColor = vec4(0.); return; }
     // Blocks, or where fully opened up, the contours they were hiding.
     vec3 k = pixels(local + fray * 1.4, t, size.x < 600. ? 72. : 96.);
     float h = height(at + fray * 3., t), clear = step(.66, tide(at, local, t) + fray.x * .03);
     float band = clear > .5 ? clamp(floor(h * 18.), 0., 17.) / 17. : clamp(floor(k.x * 10.), 0., 9.) / 9.;
     vec3 c = ramp(band, vec3(.012, .035, .2), vec3(0., .09, .4), vec3(0., .184, .655), vec3(.13, .36, .93));
     if (clear > .5) k.z = 9.;
+    else if (wild > 0.) c = mix(c, vec3(.72, .1, .2) * (.45 + .75 * band), step(20., k.y) * step(1. - .22 * wild, wander(floor((local + fray * 1.4) / k.y) + 70., .3)));
     if (cut > 0.) {
       vec2 spot = local + (drift * 1.6 + fray * 2.2) * cut;
       float letter = texture2D(type, spot / size).a;
@@ -90,11 +92,11 @@ gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0); gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
 gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-const u = {}; for (const n of 'size origin pointer ink scale time frame lift relief cut'.split(' ')) u[n] = gl.getUniformLocation(program, n);
+const u = {}; for (const n of 'size origin pointer ink scale time frame lift relief cut wild flood'.split(' ')) u[n] = gl.getUniformLocation(program, n);
 
 const root = document.documentElement, dark = matchMedia('(prefers-color-scheme:dark)'), calm = matchMedia('(prefers-reduced-motion:reduce)');
 const button = document.getElementById('still');
-let quality = 1, slow = false, held = false, costs = [], last = 0, waiting = 0, lift = 0, aim = 0;
+let quality = 1, slow = false, held = false, costs = [], last = 0, waiting = 0, lift = 0, aim = 0, wild = 0, extra = 0, before = 0;
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 try { held = localStorage.getItem('still') === '1'; } catch {}
 
@@ -104,7 +106,7 @@ const all = surfaces.map((canvas) => ({ canvas, ctx: canvas.getContext('2d'), re
 // The page title, as a picture the shader can cut out of the contours.
 function letters(s) {
   s.cut = 0;
-  if (!s.words || !('letterSpacing' in CanvasRenderingContext2D.prototype)) return;
+  if (wild || !s.words || !('letterSpacing' in CanvasRenderingContext2D.prototype)) return;
   const m = document.createElement('canvas'), c = m.getContext('2d'), box = s.canvas.getBoundingClientRect(), css = getComputedStyle(s.words);
   m.width = Math.round(s.w * s.scale); m.height = Math.round(s.h * s.scale);
   c.scale(s.scale, s.scale); c.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`; c.letterSpacing = css.letterSpacing;
@@ -125,7 +127,7 @@ function measure() {
     s.scale = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.8e6 / Math.max(1, s.w * s.h))) * quality;
     s.canvas.width = Math.round(s.w * s.scale); s.canvas.height = Math.round(s.h * s.scale);
     s.ink = [0, 0, 0, 1].map((v, i) => { const n = getComputedStyle(s.canvas).color.match(/[\d.]+/g)[i]; return n === undefined ? v : i < 3 ? n / 255 : +n; });
-    s.drawn = false; s.empty = !s.relief && s.w < 1200; // no margins to draw in
+    s.drawn = false; s.flood = !s.relief && wild > 0; s.empty = !s.relief && !s.flood && s.w < 1200; // no margins to draw in
     letters(s);
   }
   glc.width = Math.max(1, ...all.map((s) => s.canvas.width)); glc.height = Math.max(1, ...all.map((s) => s.canvas.height));
@@ -133,6 +135,7 @@ function measure() {
 }
 function draw(only) {
   const now = (Date.now() / 1000) % 86400, started = performance.now();
+  extra += Math.min(.2, Math.max(0, now - before)) * wild * 4; before = now;
   mouse.x += (mouse.tx - mouse.x) * .12; mouse.y += (mouse.ty - mouse.y) * .12; lift += (aim - lift) * .06;
   for (const s of all) {
     if (!s.seen || s.empty || !s.canvas.width || (only && s !== only)) continue;
@@ -141,8 +144,8 @@ function draw(only) {
     gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(u.size, s.w, s.h); gl.uniform2f(u.origin, s.seed * 417, s.seed * 263); gl.uniform1f(u.scale, s.scale);
     gl.uniform2f(u.pointer, mouse.x - box.left, mouse.y - box.top); gl.uniform1f(u.lift, lift);
-    gl.uniform1f(u.time, now); gl.uniform1f(u.frame, Math.floor(now * 12) % 1024);
-    gl.uniform1f(u.relief, +s.relief); gl.uniform1f(u.cut, s.cut); gl.uniform4fv(u.ink, s.ink);
+    gl.uniform1f(u.time, now + extra); gl.uniform1f(u.frame, Math.floor(now * 12) % 1024);
+    gl.uniform1f(u.relief, +(s.relief || s.flood)); gl.uniform1f(u.wild, wild); gl.uniform1f(u.flood, +s.flood); gl.uniform1f(u.cut, s.cut); gl.uniform4fv(u.ink, s.ink);
     if (s.cut) gl.bindTexture(gl.TEXTURE_2D, s.texture);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     s.ctx.globalCompositeOperation = 'copy';
@@ -157,7 +160,7 @@ function draw(only) {
     }
   }
 }
-const moving = () => all.some((s) => s.seen && !s.empty) && !held && !slow && !calm.matches && !document.hidden;
+const moving = () => all.some((s) => s.seen && !s.empty) && (!held || wild) && !slow && !calm.matches && !document.hidden;
 function tick(now) {
   waiting = 0;
   if (!moving()) return;
@@ -175,6 +178,7 @@ calm.addEventListener('change', () => { label(); go(); });
 dark.addEventListener('change', measure);
 new MutationObserver(measure).observe(root, { attributeFilter: ['data-mode'] });
 document.addEventListener('visibilitychange', go);
+document.addEventListener('wild', (e) => { const turned = !wild !== !e.detail; wild = e.detail; if (turned) measure(); else if (!moving()) draw(); go(); });
 addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; if (!aim) { mouse.x = e.clientX; mouse.y = e.clientY; } mouse.tx = e.clientX; mouse.ty = e.clientY; aim = .3; }, { passive: true });
 let lifted;
 addEventListener('pointerdown', (e) => {

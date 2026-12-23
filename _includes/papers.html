@@ -2,7 +2,7 @@
 {%- for p in site.data.papers %}
   <li>
     <a href="{% if p.post %}{{ p.post | relative_url }}{% else %}{{ p.arxiv }}{% endif %}"><strong>{{ p.title }}</strong><small>{{ p.summary }}</small></a>
-    <div class="facts"><b>{{ p.venue }}</b><p>{{ p.authors }}</p><p class="links"><a href="{{ p.arxiv }}">Paper</a> <a href="{{ p.code }}">Code</a>{% if p.post %} <a href="{{ p.post | relative_url }}">Blog post</a>{% endif %} <button class="cite" type="button" aria-expanded="false" aria-controls="cite-{{ forloop.index }}">Cite</button></p></div>
+    <div class="facts"><b>{{ p.venue }}</b><p>{{ p.authors }}</p><p class="links"><a href="{{ p.arxiv }}">Paper</a> <a href="{{ p.code }}">Code</a>{% if p.post %} <a href="{{ p.post | relative_url }}">Blog post</a>{% endif %}{% if p.poster %} <a href="{{ p.poster | relative_url }}">Poster</a>{% endif %} <button class="cite" type="button" aria-expanded="false" aria-controls="cite-{{ forloop.index }}">Cite</button></p></div>
     <pre id="cite-{{ forloop.index }}" class="bib" tabindex="0" hidden>{{ p.bibtex | strip | xml_escape }}</pre>
   </li>
 {%- endfor %}

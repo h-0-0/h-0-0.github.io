@@ -18,3 +18,5 @@ Run it locally:
 **The moving background** is `assets/js/living.js`: one WebGL shader for the pattern, the grain and the titles cut out of them. It pauses off screen and holds still for people who prefer reduced motion.
 
 **Light and dark:** the colours for both are at the top of `_includes/style.css`. The page follows the visitor's device until they press the button in the menu.
+
+**Chaos mode:** `assets/js/chaos.js`, only fetched when someone presses "Blow the privacy budget" in the footer or types `pwned`. It moves copies of the words around on a layer above the page, then takes the layer away. Off for people who prefer reduced motion.

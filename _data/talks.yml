@@ -4,3 +4,5 @@
 #   where: Conference, City
 #   date: May 2027
 #   link: /assets/poster.pdf
+#   image: /assets/img/poster.webp   (optional)
+# To link it from the paper as well, add `poster:` to the paper in papers.yml.

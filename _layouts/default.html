@@ -74,8 +74,21 @@
 <footer>
   <p>jd18380(at)bristol.ac.uk</p>
   <p>{% if site.scholar %}<a href="{{ site.scholar }}">Google Scholar</a> {% endif %}<a href="https://github.com/h-0-0">GitHub</a> <a href="{{ '/feed.xml' | relative_url }}">RSS</a></p>
-  <button id="still" type="button" hidden>Hold the page still</button>
+  <div><button id="still" type="button" hidden>Hold the page still</button><button id="blow" type="button" data-src="{{ '/assets/js/chaos.js' | relative_url }}" hidden>Blow the privacy budget</button></div>
 </footer>
 <script src="{{ '/assets/js/living.js' | relative_url }}" defer></script>
+<script>
+// Just for fun. The footer button, or typing "pwned", fetches chaos.js and lets it loose.
+(() => {
+  const button = document.getElementById('blow'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const go = () => {
+    if (calm.matches) return;
+    if (window.chaos) return chaos();
+    const s = document.createElement('script'); s.src = button.dataset.src; s.onload = () => chaos(); document.head.append(s);
+  };
+  button.hidden = calm.matches; button.onclick = go;
+  let typed = ''; addEventListener('keydown', (e) => { typed = (typed + e.key).slice(-5).toLowerCase(); if (typed === 'pwned') go(); });
+})();
+</script>
 </body>
 </html>
