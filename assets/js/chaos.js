@@ -34,7 +34,7 @@ const css = `
 .loose.home>span{transition:transform .75s cubic-bezier(.3,1.25,.5,1),color .6s}
 .budget{position:fixed;z-index:21;left:50%;top:max(.7rem,env(safe-area-inset-top));transform:translateX(-50%);display:grid;grid-template-columns:auto auto;align-items:center;gap:0 clamp(.8rem,3vw,2rem);background:linear-gradient(#ff5d73,#ff5d73) 0 100%/var(--spent,0%) 6px no-repeat #050f3a;color:#fff;padding:.7rem 1.1rem 1.05rem;box-shadow:0 0 0 2px #fff;white-space:nowrap}
 .budget.low{top:auto;bottom:.7rem}
-.budget b{font-size:clamp(2.1rem,5vw,3.2rem);line-height:1.1;font-variant-numeric:tabular-nums;min-width:5.6ch}
+.budget b{font-size:clamp(1.8rem,5vw,3.2rem);line-height:1.1;font-variant-numeric:tabular-nums;min-width:5.6ch}
 .budget small{grid-row:2;font-size:1.0625rem;color:#cbd8ff}
 .budget button{grid-column:2;font:inherit;font-weight:600;background:#fff;color:#050f3a;border:0;padding:.55rem 1rem;cursor:pointer}
 .budget .mute{background:none;color:#fff;padding:.3rem;text-decoration:underline!important;text-underline-offset:.2em}
@@ -44,20 +44,21 @@ const css = `
 .file>:nth-child(3){font-size:.9375rem;color:#cbd8ff;margin-top:.5rem}
 .file button,.offer button{font:inherit;font-weight:600;border:0;cursor:pointer;padding:.55rem 1rem;background:#fff;color:#050f3a}
 .file button{pointer-events:auto;margin-top:.6rem;padding:.35rem .8rem}
-.offer{position:fixed;z-index:22;left:1.2rem;bottom:1.2rem;width:min(27rem,calc(100vw - 1.2rem));max-height:calc(100vh - 10rem);overflow:auto;background:#050f3a;color:#fff;box-shadow:0 0 0 2px #fff;padding:.9rem 1rem 0;line-height:1.35}
+.offer{position:fixed;z-index:22;right:1.2rem;bottom:1.2rem;width:min(27rem,calc(100vw - 1.2rem));max-height:calc(100vh - 10rem);overflow:auto;background:#050f3a;color:#fff;box-shadow:0 0 0 2px #fff;padding:.9rem 1rem 0;line-height:1.35}
 .budget.low~.offer{bottom:auto;top:1.2rem}
 .offer h2{font-size:1.375rem;margin:0;color:#fff}
 .offer p{margin:.3rem 0 .5rem;color:#cbd8ff}
 .offer label{display:grid;grid-template-columns:1.4rem 1fr;gap:0 .7rem;padding:.35rem 0;cursor:pointer}
 .offer input{width:1.25rem;height:1.25rem;margin:.15rem 0 0;accent-color:#9dc0ff}
+.offer button:last-child:nth-child(3){grid-column:1/-1}.offer .one{cursor:auto}.offer .one>*{grid-column:1/-1!important}
 .offer label span{color:#cbd8ff;font-size:.9375rem;grid-column:2}
-.offer div{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;position:sticky;bottom:0;background:#050f3a;padding:.7rem 0 1rem}
+.offer div{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;position:sticky;bottom:0;background:#050f3a;padding:.7rem 0 1rem}
 .facts-list{margin-top:.4rem;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;max-height:calc(100vh - 20rem)}
 .facts-list>div{display:grid;grid-template-columns:10.5rem 1fr;gap:.8rem;flex:none;padding:.12rem 0}
 .facts-list.long{-webkit-mask:linear-gradient(#0000,#000 2.4rem);mask:linear-gradient(#0000,#000 2.4rem)}
 .facts-list b{font-weight:400;color:#9dc0ff}
 .facts-list span{overflow-wrap:anywhere}
-@media(max-width:699px){.file{left:.6rem;bottom:.6rem;width:calc(100vw - 1.2rem);font-size:.9375rem}.facts-list{max-height:8.6rem}.facts-list>div{grid-template-columns:8.5rem 1fr}.file>:nth-child(3){font-size:.875rem}.offer{left:.6rem;bottom:.6rem}}`;
+@media(max-width:699px){.file{left:.6rem;bottom:.6rem;width:calc(100vw - 1.2rem);font-size:.9375rem}.facts-list{max-height:8.6rem}.facts-list>div{grid-template-columns:8.5rem 1fr}.file>:nth-child(3){font-size:.875rem}.offer{right:.6rem;bottom:.6rem}}`;
 
 // Copies of what is on the page: single letters of the title, words, equations, pictures.
 function gather(limit) {
@@ -152,31 +153,51 @@ window.chaos = () => {
   const file = document.createElement('div'); file.className = 'file'; file.hidden = true; file.setAttribute('role', 'group'); file.setAttribute('aria-label', 'What this page can tell about you');
   file.innerHTML = '<div>What this page can tell about you</div><div class="facts-list"></div><div></div><button type="button">Let it see more</button>';
   const note = () => { // has to stay true, whatever has been agreed to
-    const kept = !!window.known?.read(), sent = given.has('address');
-    file.children[2].textContent = (sent ? 'GeoJS was asked about your internet address, as you agreed. Nothing else has been sent' : 'Your browser told it all of this. None of it has been sent') + (kept ? '. The note of your visits stays in this browser until you press “Forget my visits”, at the foot of the page.' : sent ? ', and none of it has been saved.' : ' or saved.');
+    const kept = !!window.known?.read(), sent = given.has('address'), asked = ['place', 'face', 'voice', 'copied', 'computer'].some((k) => given.has(k));
+    file.children[2].textContent = (sent ? 'GeoJS was asked about your internet address, as you agreed. Nothing else has been sent' : 'Your browser told it all of this. None of it has been sent') + (kept ? '. The note of your visits stays in this browser until you press “Forget my visits”, at the foot of the page.' : sent ? ', and none of it has been saved.' : ' or saved.') + (asked ? ' Your browser may remember that you said yes; its settings for this site undo that.' : '');
   };
-  // Asking properly: nothing ticked beforehand, no as easy as yes, and each line says where things go.
-  let offer = null, offered = false, showing = 0;
-  const refuse = () => { offer?.remove(); offer = null; restore.focus({ preventScroll: true }); };
-  const given = new Set(), choices = () => [
-    ['remember', 'Remember me', 'Keeps a note of your visits in this browser. It is never sent, and you can delete it any time.'],
-    ['place', 'Where I am', 'Your browser will ask you first. The answer stays on this device.'],
-    ['face', 'My face', 'Your browser will ask you first. The picture stays on this device, and the camera stops when you leave.'],
-    ['address', 'My internet address', 'Asks GeoJS, an outside service, which will see your address and the name of this site.'],
-  ].filter(([k]) => !given.has(k) && !(k === 'remember' && window.known?.read()));
-  const propose = (byHand) => {
-    if (offer || !them) return; offered = true; if (!choices().length) return; offer = document.createElement('form'); offer.className = 'offer'; offer.setAttribute('role', 'dialog'); offer.setAttribute('aria-labelledby', 'offer-title');
-    offer.innerHTML = '<h2 id="offer-title">May we have a cookie?</h2><p>This site doesn\'t use them. But say yes to any of these and see how much more a page finds out.</p>' + choices().map(([k, title, says]) => `<label><input type="checkbox" name="${k}"><b>${title}</b><span>${says}</span></label>`).join('') + '<div><button type="submit">Share what I ticked</button><button type="button">No thanks</button></div>';
-    offer.lastChild.lastChild.addEventListener('click', refuse);
-    offer.addEventListener('submit', async (e) => {
-      e.preventDefault(); const said = [...offer.querySelectorAll('input:checked')].map((i) => i.name); refuse(); if (!said.length) return;
-      if (hole) { shown.forEach((f) => f.row?.parentNode.remove()); file.firstChild.textContent = 'What you just let it see'; showing = age + 1e9; }
-      for (const k of said) given.add(k); file.lastChild.hidden = choices().length === 0;
-      await Promise.all(said.map(async (k) => { const fresh = await them.ask[k](); if (running && !healing) { fresh.forEach(tell); note(); if (hole) { showing = age + 40; file.hidden = false; turn = 1; speaker = -1; } } }));
-    });
-    document.body.append(offer); if (byHand) offer.querySelector('input,button').focus({ preventScroll: true });
+  // Asking, again and again, for more each time, as a lot of sites do. It is a joke about them and not one of
+  // them: nothing is ticked beforehand, no is as easy as yes, each line says where things go, and it can be told to stop.
+  const ASKS = {
+    remember: ['Remember me', 'A note kept in this browser. Never sent, easy to delete.'],
+    address: ['My internet address', 'Asks GeoJS, an outside service, which will see your address and the name of this site.'],
+    place: ['Where I am', 'Your browser will ask you too. Stays on this device.'],
+    motion: ['How I hold this', 'From the motion sensors. Stays on this device.'],
+    copied: ['What I last copied', 'Says what sort of thing it is. Not kept, or shown in full.'],
+    computer: ['My fonts and screens', 'Your browser will ask you too. Stays on this device.'],
+    photo: ['One of my photos', 'You pick one, and it reads what the camera hid inside. The photo stays on this device.'],
+    face: ['My face', 'And your room, your clothes and a guess at your pulse. The picture stays on this device, and the camera stops when you leave.'],
+    voice: ['My voice', 'How noisy your room is and how high your voice is. Nothing is recorded, and the microphone stops when you leave.'],
+  }, ROUNDS = [
+    [12, 'May we have a cookie?', 'This site doesn\'t use them. But say yes to any of these and see how much more a page finds out.', ['remember', 'address']],
+    [30, 'Where are you?', 'It would help us to help you.', ['place', 'motion']],
+    [48, 'What have you got there?', 'You can trust us.', ['copied', 'computer']],
+    [66, 'Show us a photo', 'Any one you like.', ['photo']],
+    [ANGELS + 14, 'Let us look at you', 'You have come this far.', ['face', 'voice']],
+    [ANGELS + 70, 'Are you sure?', 'This is everything you haven\'t let us see.', Object.keys(ASKS)],
+  ];
+  let offer = null, round = 0, patience = 0, showing = 0;
+  const given = new Set(), open = (list) => list.filter((k) => !given.has(k) && them.can(k) && !(k === 'remember' && window.known?.read()));
+  const refuse = () => { const inside = offer?.contains(document.activeElement); offer?.remove(); offer = null; patience = age + 9; if (inside) restore.focus({ preventScroll: true }); };
+  const agree = async (said) => {
+    refuse(); const later = said.length > 1 && said.includes('photo'); if (later) said = said.filter((k) => k !== 'photo'); // choosing a file needs a press of its own
+    if (!said.length) return; for (const k of said) given.add(k); file.lastChild.hidden = !open(Object.keys(ASKS)).length;
+    if (hole) { shown.forEach((f) => f.row?.parentNode.remove()); shown = shown.filter((f) => f !== them.sum()); file.firstChild.textContent = 'What you just let it see'; showing = Infinity; }
+    await Promise.all(said.map(async (k) => { const fresh = await them.ask[k](); if (!running || healing) return; fresh.forEach(tell); tell(them.sum()); note(); file.hidden = false; patience = age + 12; if (hole) { showing = age + 40; turn = 1; speaker = -1; } }));
+    if (later && running && !healing) propose('And the photo?', 'Any one you like.', ['photo'], true);
   };
-  file.lastChild.addEventListener('click', () => propose(true));
+  const propose = (title, says, list, byHand) => {
+    if (offer || !them || !(list = open(list)).length) return false; offer = document.createElement('form'); offer.className = 'offer'; offer.setAttribute('role', 'dialog'); offer.setAttribute('aria-labelledby', 'offer-title'); const one = list.length === 1;
+    offer.innerHTML = `<h2 id="offer-title">${title}</h2><p>${says}</p>` + list.map((k) => `<label${one ? ' class="one"' : ''}>${one ? '' : `<input type="checkbox" name="${k}">`}<b>${ASKS[k][0]}</b><span>${ASKS[k][1]}</span></label>`).join('') + `<div><button type="button" class="all">${one ? list[0] === 'photo' ? 'Choose a photo' : 'Allow this' : 'Allow all of these'}</button>${one ? '' : '<button type="button">Only what I ticked</button>'}<button type="button">No thanks</button>${byHand ? '' : '<button type="button">Stop asking</button>'}</div>`;
+    const press = { 'Only what I ticked': () => agree([...offer.querySelectorAll('input:checked')].map((i) => i.name)), 'No thanks': refuse, 'Stop asking': () => { round = ROUNDS.length; refuse(); } };
+    offer.lastChild.addEventListener('click', (e) => e.target.matches('.all') ? agree(list) : press[e.target.textContent]?.()); offer.addEventListener('submit', (e) => e.preventDefault()); // so Enter on a box can't say yes to everything
+    document.body.append(offer); if (byHand) offer.querySelector('input,button').focus({ preventScroll: true }); return true;
+  };
+  const nag = () => {
+    if (offer || !them || healing || age < patience || !ROUNDS[round] || age < ROUNDS[round][0]) return; const [at, ...what] = ROUNDS[round++];
+    if (propose(...what) && at > ANGELS) { speak(0); saying = what[0].toLowerCase(); }
+  };
+  file.lastChild.addEventListener('click', () => { if (offer) refuse(); propose('What else may we see?', 'Any of it. All of it.', Object.keys(ASKS), true); });
   let them = null, shown = [], due = 5, fresh = 0; fetched('you', () => { them = window.you(); note(); });
   document.body.append(layer, meter, file); parts.forEach((p) => { p.inert = true; }); root.classList.add('chaos'); restore.focus({ preventScroll: true });
 
@@ -242,7 +263,7 @@ window.chaos = () => {
   for (const k of ['pointerup', 'pointercancel']) layer.addEventListener(k, () => { held = null; });
   const stay = (e) => e.preventDefault(); layer.addEventListener('wheel', stay, { passive: false }); layer.addEventListener('touchmove', stay, { passive: false });
   let typed = ''; // typing "angels" (or "elves") is a short cut
-  const keys = (e) => { if ('123'.includes(e.key) && hole && !offer?.contains(e.target)) { chosen = true; become(e.key - 1); } typed = (typed + e.key).slice(-6).toLowerCase(); if (/elves$|^angels$/.test(typed) && trip) age = Math.max(age, ANGELS - 5); if (e.key === 'Escape') offer ? refuse() : heal(); else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key) && !offer?.contains(e.target)) e.preventDefault(); };
+  const keys = (e) => { if ('123'.includes(e.key) && hole && !offer?.contains(e.target)) { chosen = true; become(e.key - 1); } typed = (typed + e.key).slice(-6).toLowerCase(); if (/elves$|^angels$/.test(typed) && trip) { age = Math.max(age, ANGELS - 5); round = Math.max(round, 4); } if (e.key === 'Escape') offer?.contains(document.activeElement) ? refuse() : heal(); else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key) && !offer?.contains(e.target)) e.preventDefault(); };
   const fit = () => { W = innerWidth; H = innerHeight; resized = true; sheet(); build(); if (soft) trip?.fit(); for (const b of bodies) { free(b); b.x = clamp(b.x, 0, W); b.y = clamp(b.y, 0, H); } };
   addEventListener('keydown', keys); addEventListener('resize', fit); addEventListener('pagehide', done); document.addEventListener('visibilitychange', hear);
 
@@ -352,7 +373,7 @@ window.chaos = () => {
   };
   // Another line in the file every few seconds, all of it before the tunnel, where it comes loose too.
   const tell = (f) => {
-    if (shown.includes(f) || !f.value()) return; const row = document.createElement('div'); row.innerHTML = '<b></b><span></span>'; row.firstChild.textContent = f.label; f.row = row.lastChild; f.since = age; file.children[1].append(row); shown.push(f);
+    if (shown.includes(f) || !f.value()) return; const row = document.createElement('div'); row.innerHTML = '<b></b><span></span>'; row.firstChild.textContent = f.label; f.row = row.lastChild; f.since = age; const last = them.sum(false)?.row?.parentNode; file.children[1].insertBefore(row, last?.isConnected ? last : null); shown.push(f);
     const list = file.children[1]; list.classList.toggle('long', list.scrollHeight > list.clientHeight + 2);
   };
   const read = () => {
@@ -365,7 +386,7 @@ window.chaos = () => {
     read(); const whole = age > fresh; if (whole) fresh = age + .5;
     if (hole < 1 || age < showing) for (const f of shown) { const n = (age - f.since) * 40; if (!whole && n > 60) continue; const v = f.value(), t = n < v.length + 4 ? [...v].slice(0, n).map((c, i) => c !== ' ' && i > n - 5 ? pick(HEX) : c).join('') : v; if (f.row.textContent !== t) f.row.textContent = t; }
     if (hole) { const o = Math.max(1 - hole, clamp((showing - age) / 2, 0, 1)); file.style.opacity = o; if (!o) file.hidden = true; }
-    if (!offered && age > ANGELS + 16) { propose(); if (offer) { speak(0); saying = 'may we have a cookie?'; } }
+    nag();
   };
   function far(dt, gap) {
     if (!trip?.ok) return;
