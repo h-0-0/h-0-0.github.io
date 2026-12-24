@@ -24,7 +24,7 @@ vec3 dye(float x){
 // Where the words have been. Each frame starts from the last one, moved a little:
 // downwards in uneven drips while melting, outwards once there is a tunnel.
 const follow = shared + `
-uniform float beat;
+uniform float beat, soft;
 void main(){
   vec2 uv = gl_FragCoord.xy / size, wide = vec2(size.x / size.y, 1.), from = uv, c = (uv - .5) * wide;
   float n = noise(vec2(uv.x * wide.x * 16., time * .1)), m = noise(vec2(uv.x * wide.x * 47. + 9., time * .06));
@@ -33,7 +33,9 @@ void main(){
   vec4 old = max(texture2D(trail, from) * (1. - mix(mix(.05, .012, melt), .05, hole) * beat) - mix(.004, .0022, melt), 0.);
   old.rgb = mix(old.rgb, old.a * dye(.12 + time * .03 + length(c) * .5 + n * .2), .05 * beat);
   vec4 now = texture2D(page, uv);
-  gl_FragColor = now + old * (1. - now.a);
+  // Fast words smear and melting ones ooze, which also stops a crowd of them flickering.
+  float quick = mix(mix(1., .16, soft), 1., hole * hole);
+  gl_FragColor = mix(old, now + old * (1. - now.a), 1. - pow(1. - quick, beat));
 }`;
 
 const show = shared + `
@@ -68,34 +70,68 @@ vec3 walls(vec2 p){
   return c * (.3 + .6 * smoothstep(0., .75, r)) * (1. - .15 * crowd) + vec3(.5, .62, .95) * exp(-r * r * 46.);
 }
 float join(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
-// Hat, ears, robe, hands, and a face that never settles on a shape. Mirrored.
+// The elves. Everything soft is one skin: a head, a body that trails off into a tail,
+// three pairs of arms and two of feelers, melted together, mirrored, and never still.
+// Returns how far a point is outside the skin (negative inside).
+float skin(vec2 q, float t, float id){
+  q += .045 * sin(q.yx * 3.3 + t * vec2(.8, 1.)) + .016 * sin(q.yx * 8.5 - t * vec2(1.5, 1.2) + id);
+  float x = sqrt(q.x * q.x + .0006), y = q.y, turnover = .5 + .5 * sin(t * .27), d, k, w;
+  vec2 h = vec2(x * (1.32 - (.75 + .3 * turnover) * (y - .3)), (y - .3) * .86); d = length(h) - .265 - .02 * sin(t * .9); // wide above, narrow below
+  d = join(d, length(vec2(x - .13, (y - .44) * 1.2)) - .085 - .03 * turnover, .16); // brows
+  float down = clamp(-y - .02, 0., 1.25), sway = (.02 + .16 * down) * sin(down * 4.2 - t * 1.1) * smoothstep(.2, 1., down); // the tail is the one thing that isn't mirrored
+  d = join(d, max(abs(q.x - sway) - .055 - .13 * exp(-pow((down - .28) * 4.2, 2.)) - .05 * exp(-pow((down - .72) * 6., 2.)), max(y - .1, -1.2 - y)) + .05 * smoothstep(.75, 1.25, down), .12);
+  for (int i = 0; i < 3; i++) {
+    float n = float(i); w = clamp(x / (1.12 - .14 * n), 0., 1.);
+    k = -.16 - .15 * n + x * (.52 - .62 * n) + (.03 + .17 * w) * sin(x * (6.4 - n) - t * (1.25 + .22 * n) + n * 1.9);
+    d = join(d, max(abs(y - k) * .72 - .052 * (1. - w) - .004 - .02 * smoothstep(.12, 0., abs(w - .93)), x - 1.12 + .14 * n), .085);
+    if (i < 2) { w = clamp((y - .55) / (.57 - .16 * n), 0., 1.); k = .06 + .12 * n + w * (.12 + .3 * n) + .11 * w * sin(y * 7. - t * 1.5 + n * 2.2); d = join(d, max(abs(x - k) * .8 - .024 * (1. - w) - .005 - .022 * smoothstep(.13, 0., abs(w - .9)), max(.52 - y, y - 1.12 + .16 * n)), .045); }
+  }
+  return d;
+}
 vec4 being(vec2 q, float id, float open, float talks){
-  float t = time + id * 7.3, a, d; vec2 s = vec2(abs(q.x), q.y - .05 * sin(t * 1.9)), h, e;
-  a = atan(s.y, s.x);
-  d = length(s * vec2(1.06, 1.)) - .41 - .035 * sin(6. * a + t * 1.3) - .022 * sin(11. * a - t * 1.7);
-  h = s - vec2(0., .27); h.x += .07 * sin(t * .9) * max(h.y, 0.);
-  d = join(d, max(h.x * .9 + h.y * .43 - .33, -h.y), .08);
-  d = join(d, length(s - vec2(0., 1.05)) - .085 - .02 * sin(t * 2.6), .05);
-  e = turn(-.55 - .12 * sin(t * 2.2)) * (s - vec2(.38, .02)); d = join(d, max(abs(e.y) + e.x * .36 - .16, -e.x), .05);
-  float hem = -1.02 + .1 * abs(fract(s.x * 3.6 + .5) - .5) * 2.;
-  d = join(d, max(s.x - .16 + (s.y + .34) * .62, max(s.y + .3, hem - s.y)), .06);
-  vec2 hand = vec2(.76, -.42 + .13 * sin(t * 2.1)), arm = s - vec2(.2, -.52), along = hand - vec2(.2, -.52);
-  d = join(d, length(arm - along * clamp(dot(arm, along) / dot(along, along), 0., 1.)) - .045, .05); d = join(d, length(s - hand) - .085, .05);
-  vec2 j = s - hand - vec2(.02, .27 + .05 * sin(t * 1.4)); float gem = length(j) - .13 - .03 * cos(5. * atan(j.y, j.x) + t * .8);
-  vec3 c = dye(d * 1.5 - time * .05 + id * .19 + .07 * sin(8. * a + t * .7) + .12 * step(s.y, -.3));
-  c *= .6 + .4 * smoothstep(.1, .45, abs(fract(d * 10. - time * .16) - .5) * 2.);
-  if (gem < d) { d = gem; c = dye(gem * 4. - time * .07 + id * .3 + .5) * 1.1 + .25 * smoothstep(-.1, -.14, gem); }
-  // Face
-  float shut = 1. + 9. * smoothstep(.03, .0, abs(fract(t * .17) - .5));
-  vec2 i = s - vec2(.165, .05), l = i - vec2(sign(q.x) * eye.x, eye.y) * .035; float white = length(i * vec2(1., .82 * shut)), iris = length(l);
-  if (white < .125) { c = mix(vec3(.93, .95, 1.), dye(iris * 7. - time * .08 + id * .2), step(iris, .085)); c = mix(c, vec3(.01, .02, .12), step(iris, .044)); c = mix(c, vec3(1.), step(length(l - vec2(-.02, .025)), .014)); }
-  else if (white < .15) c = vec3(.01, .02, .15);
-  if (length(s - vec2(0., .27)) < .055) c = mix(vec3(1., .85, .5), vec3(1., .5, .55), .5 + .5 * sin(t));
-  vec2 u = s - vec2(0., -.17); float gape = .3 + talks * (.55 + .45 * sin(time * 11.)), grin = max(length(u * vec2(1., 1.)) - .17, u.y); grin = max(grin, -u.y - .15 * gape - .02);
-  if (grin < 0.) c = mix(vec3(.02, .02, .14), vec3(.95, .97, 1.), step(-.055, u.y) * step(.1, abs(fract(s.x * 13. + .5) - .5)));
-  else if (grin < .02) c = vec3(.01, .02, .15);
-  float in_ = smoothstep(.012, -.008, d);
-  return vec4(c * in_ + dye(id * .19 + time * .03) * .4 * exp(-max(d, 0.) * 8.) * (1. - in_), in_) * open;
+  float t = time + id * 7.3, shut = (1. - open) * .42; vec4 o = vec4(0.);
+  // Behind the head, a crown of petals that opens and folds, an eye in each.
+  vec2 c = vec2(abs(q.x), q.y - .3); float a = atan(c.x, c.y), r = length(c) / max(open, .05), glow = 0.;
+  for (int i = 0; i < 2; i++) {
+    float n = float(i), many = 7. + 4. * n + sin(t * .19 + n), u = a * many / 3.1416 + .12 * sin(r * 7. - t * .8), leaf = abs(fract(u) - .5) * 2., far = .84 - .22 * n + .06 * sin(t * .7 + n * 2.) + .03 * sin(floor(u) * 2.4 + t);
+    float edge = r / far - 1. + .34 * leaf * leaf + .1 * leaf, in_ = smoothstep(.02, -.03, edge) * smoothstep(3.1, 2.2, a);
+    if (in_ <= 0.) continue;
+    float spot = length(vec2(leaf * .8 * r, (r - far * .76) * 1.5)), vein = .5 + .5 * sin(r * 46. - leaf * 9. - t * .9);
+    vec3 p = dye(r * .8 - time * .035 + id * .17 + n * .3 + leaf * .13) * (.62 + .4 * vein * (1. - leaf)) + vec3(.4, .55, .9) * .5 * smoothstep(.07, 0., abs(edge + .05));
+    p = mix(p, dye(spot * 6. - time * .06 + id * .3 + .4), smoothstep(.13, .115, spot)); p = mix(p, vec3(.01, .015, .12), smoothstep(.055, .045, spot));
+    float solid = in_ * (.62 + .25 * n); o = vec4(mix(o.rgb, p, solid), o.a + solid * (1. - o.a));
+  }
+  o.rgb *= o.a > 0. ? 1. : 0.; vec3 under = o.rgb; float cover = o.a;
+  float d = skin(q, t, id) + shut, e = .012; if (d > .2) return vec4(under * cover, cover) * open;
+  if (d < .02) {
+    // Light it as if it were round: the slope of the distance is the slope of the skin.
+    vec2 g = vec2(skin(q + vec2(e, 0.), t, id), skin(q + vec2(0., e), t, id)) + shut - d; g /= max(length(g), .0001);
+    float high = clamp(-d / .115, 0., 1.), round_ = sqrt(high * (2. - high)); vec3 n = normalize(vec3(g * (1. - round_), .22 + round_));
+    vec2 s = vec2(abs(q.x), q.y); float flow_ = noise(s * 5. + vec2(0., t * .25)) + .5 * noise(s * 11. - t * .2), line = abs(fract(flow_ * 3.4 - d * 5. - t * .07) - .5) * 2.;
+    vec3 k = dye(n.x * .16 + n.y * .3 + flow_ * .24 + high * .22 - time * .03 + id * .19) * (.42 + .95 * max(0., dot(n, vec3(-.35, .62, .7))));
+    k = max(mix(vec3(dot(k, vec3(.33))), k, 1.3), 0.);
+    k *= .62 + .38 * smoothstep(.0, .3, line); k += vec3(.5, .7, 1.) * .5 * pow(1. - n.z, 2.) + vec3(.95, .97, 1.) * .75 * pow(max(0., dot(n, normalize(vec3(-.3, .55, .8)))), 26.);
+    // Eyes: two long ones, tilted, and one standing up between the brows. They look at the pointer and close now and then.
+    float lid = smoothstep(.035, 0., abs(fract(t * .13) - .5));
+    for (int i = 0; i < 2; i++) {
+      bool third = i == 1; vec2 m = third ? vec2(q.x, q.y - .5).yx : turn(-.42) * (s - vec2(.128, .315)); float big = third ? .62 : 1., offset = mix(.1, .158, third ? .35 + .35 * sin(t * .4) : lid) * big, R = .16 * big;
+      float almond = max(length(m - vec2(0., offset)), length(m + vec2(0., offset))) - R; if (almond > .025) continue;
+      vec2 look = third ? vec2(eye.y, eye.x) * .012 : vec2(eye.x * sign(q.x), eye.y) * .03; float iris = length(m - look) / big, slit = length((m - look) * (third ? vec2(.6, 2.) : vec2(2.1, .75))) / big;
+      vec3 ball = mix(dye(iris * 8. - time * .07 + id * .23 + .35) * 1.15 + .12 * sin(atan(m.y - look.y, m.x - look.x) * 22.) * smoothstep(.02, .06, iris), vec3(.02, .02, .13), smoothstep(.052, .072, iris) * .75);
+      ball = mix(ball, vec3(0., .005, .06), smoothstep(.034, .024, slit)); ball += vec3(.9, .95, 1.) * smoothstep(.02, .008, length(m - look - vec2(-.022, .024) * big));
+      k = mix(k, vec3(.01, .015, .13), smoothstep(.025, .008, almond)); k = mix(k, ball, smoothstep(.003, -.004, almond));
+    }
+    // A mouth that is only a line until it sings.
+    float sing = talks * (.5 + .5 * sin(time * 9.)) * .035, lip = abs(q.y - .115 - s.x * s.x * 1.6) - .006 - sing * smoothstep(.1, 0., s.x);
+    if (s.x < .1) k = mix(k, mix(vec3(.01, .01, .1), vec3(1., .8, .9), step(.004, sing) * smoothstep(-.004, -.02, lip)), smoothstep(.006, 0., lip) * smoothstep(.1, .07, s.x));
+    float solid = smoothstep(.008, -.008, d) * mix(.8, .97, high); under = mix(under * cover, k, solid); cover = solid + cover * (1. - solid);
+  } else under *= cover;
+  // What it is holding out: a small thing that keeps turning into another.
+  vec2 j = vec2(q.x, q.y + .3 + .03 * sin(t * 1.3)); float ja = atan(j.y, j.x) + t * .3, jr = length(j), gem = jr - .1 - .028 * sin(ja * 3. + t) * sin(ja * 5. - t * 1.4);
+  vec3 jewel = dye(jr * 7. + .1 * sin(ja * 6.) - time * .09 + id * .3) * 1.15 + .4 * pow(max(0., 1. - jr / .1), 3.); float held = smoothstep(.006, -.006, gem) * step(.6, open);
+  under = mix(under, jewel, held); cover = max(cover, held);
+  glow = exp(-max(d, 0.) * 11.) * .34 * (1. - cover) + exp(-max(gem, 0.) * 16.) * .3 * open;
+  return vec4(under + dye(id * .19 + time * .03 + .15) * glow, cover) * open;
 }
 void main(){
   vec2 uv = gl_FragCoord.xy / size, p = (gl_FragCoord.xy - .5 * size) / min(size.x, size.y);
@@ -106,10 +142,11 @@ void main(){
   float soft = melt * melt * (1. - hole), sag = noise(vec2(p.x * 11., time * .16)) * .6 + noise(vec2(p.x * 29., 7. + time * .11)) * .4; // the words sag in columns
   vec4 w = texture2D(trail, uv + soft * vec2(.03 * (noise(p * 6. + vec2(0., time * .35)) - .5), .13 * sag * sag - .01));
   c = w.rgb + c * (1. - w.a);
-  for (int i = 0; i < 6; i++) {
-    if (awake[i] <= 0.) continue;
-    vec2 q = turn(-elf[i].w) * (p - elf[i].xy) / elf[i].z; if (dot(q, q) > 2.6) continue;
-    vec4 b = being(q, float(i), min(1., awake[i] * 2.), step(abs(speaker - float(i)), .1)); c = b.rgb + c * (1. - b.a);
+  for (int k = 0; k < 6; k++) { // the big one last, in front
+    if (awake[5 - k] <= 0.) continue;
+    vec2 q = turn(-elf[5 - k].w) * (p - elf[5 - k].xy) / elf[5 - k].z; if (abs(q.x) > 1.25 || abs(q.y) > 1.32) continue;
+    float near = smoothstep(1.25, 1.1, abs(q.x)) * smoothstep(1.32, 1.2, abs(q.y)), who = float(5 - k);
+    vec4 b = being(q, who, smoothstep(0., 1., awake[5 - k]), step(abs(speaker - who), .1)) * near; c = b.rgb + c * (1. - b.a);
   }
   c += (hash(gl_FragCoord.xy + fract(time) * 91.) - .5) * .06;
   gl_FragColor = vec4(c, 1.);
@@ -138,7 +175,7 @@ return {
   canvas,
   get ok() { return !lost && (good ??= programs.every((p) => gl.getProgramParameter(p, gl.LINK_STATUS))); },
   fit() { scale = Math.min(scale, start()); fit(); },
-  draw({ gap, melt, hole, time, flow, elves, eye, speaker }) {
+  draw({ gap, soft, melt, hole, time, flow, elves, eye, speaker }) {
     if (!w) { scale = start(); fit(); }
     paces.push(gap); // too slow for this device: draw fewer pixels
     if (paces.length === 45) { if (paces.sort((a, b) => a - b)[22] > .024 && scale > .3) { scale *= .75; fit(); } paces = []; }
@@ -151,7 +188,7 @@ return {
       const u = (name) => { const k = i + name; if (!at.has(k)) at.set(k, gl.getUniformLocation(p, name)); return at.get(k); };
       gl.uniform2f(u('size'), w, h); gl.uniform1f(u('time'), time); gl.uniform1f(u('melt'), melt); gl.uniform1f(u('hole'), hole); gl.uniform1i(u('page'), 0); gl.uniform1i(u('trail'), 1);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, trails[i].t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, i ? backT : wordsT);
-      if (i) { gl.uniform1f(u('flow'), flow); gl.uniform1f(u('speaker'), speaker); gl.uniform1f(u('crowd'), elves[0].awake); gl.uniform2f(u('eye'), eye[0], eye[1]); gl.uniform4fv(u('elf'), elves.flatMap((e) => [e.x, e.y, e.size, e.lean])); gl.uniform1fv(u('awake'), elves.map((e) => e.awake)); } else gl.uniform1f(u('beat'), beat);
+      if (i) { gl.uniform1f(u('flow'), flow); gl.uniform1f(u('speaker'), speaker); gl.uniform1f(u('crowd'), elves[0].awake); gl.uniform2f(u('eye'), eye[0], eye[1]); gl.uniform4fv(u('elf'), elves.flatMap((e) => [e.x, e.y, e.size, e.lean])); gl.uniform1fv(u('awake'), elves.map((e) => e.awake)); } else { gl.uniform1f(u('beat'), beat); gl.uniform1f(u('soft'), soft); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, i ? null : trails[1].f); gl.drawArrays(gl.TRIANGLES, 0, 3);
     });
     trails.reverse();

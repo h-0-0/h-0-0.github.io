@@ -2,14 +2,15 @@
 // and the page gets worse with it: letters flicker, words slip, come loose, bump into
 // each other and leak letters, gravity arrives and then stops making sense, words break
 // up, and once the budget is gone it keeps building. Then it all melts, and what
-// happens after that is in tunnel.js. Clicking costs budget too.
+// happens after that is in tunnel.js. Clicking costs budget too. The sound is in sound.js,
+// and you.js reads out what the page can tell about the visitor, which goes nowhere.
 // The page itself is never changed: this moves copies of the words on a layer on top,
 // hides the originals with a highlight, and takes it all away again afterwards.
 // Fetched only when someone asks for it.
 (() => {
 const HEX = '0123456789ABCDEF', RED = '#ff6b7d', DECADE = 18; // seconds for epsilon to grow tenfold
-const MELT = 3 * DECADE, TUNNEL = MELT + 32, ELVES = TUNNEL + 24; // seconds until each begins
-const SAYINGS = ['we remember you', 'you were in the training set', 'nothing was ever deleted', 'ε is just a number', 'we kept your gradients', 'look what we reconstructed', 'the noise was not enough', 'you agreed to this', 'welcome back'];
+const SMEAR = 1.95 * DECADE, MELT = 3 * DECADE, TUNNEL = MELT + 32, ELVES = TUNNEL + 24; // seconds until each begins
+const SAYINGS = ['we remember you', 'you were in the training set', 'nothing was ever deleted', 'ε is just a number', 'we kept your gradients', 'look what we reconstructed', 'the noise was not enough', 'welcome back'];
 const here = document.currentScript.src;
 const root = document.documentElement, pick = (list) => list[Math.floor(Math.random() * list.length)], spread = (n) => (Math.random() - .5) * 2 * n;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -23,7 +24,7 @@ const css = `
 .chaos.bare .head canvas{opacity:0;transition:opacity 3s}
 .healing main,.healing footer,.healing .top,.healing .head h1,.healing .post-head,.healing .head canvas{transition:opacity .5s .35s}
 .loose{position:fixed;inset:0;z-index:20;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
-.loose.deep>span{opacity:0;pointer-events:none;transition:opacity .8s}
+.loose.deep>span{opacity:0;transition:opacity .8s}
 .loose.home .deep{opacity:0;transition:opacity .6s}
 .loose canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .loose>span{position:absolute;left:0;top:0;white-space:pre;text-align:center;will-change:transform;cursor:grab;transition:color 1.2s}
@@ -34,7 +35,18 @@ const css = `
 .budget.low{top:auto;bottom:.7rem}
 .budget b{font-size:clamp(2.1rem,5vw,3.2rem);line-height:1.1;font-variant-numeric:tabular-nums;min-width:5.6ch}
 .budget small{grid-row:2;font-size:1.0625rem;color:#cbd8ff}
-.budget button{grid-row:1/3;grid-column:2;font:inherit;font-weight:600;background:#fff;color:#050f3a;border:0;padding:.6rem 1rem;cursor:pointer}`;
+.budget button{grid-column:2;font:inherit;font-weight:600;background:#fff;color:#050f3a;border:0;padding:.55rem 1rem;cursor:pointer}
+.budget .mute{background:none;color:#fff;padding:.3rem;text-decoration:underline!important;text-underline-offset:.2em}
+.file{position:fixed;z-index:21;left:1.2rem;bottom:1.2rem;width:min(27rem,calc(100vw - 2.4rem));background:rgba(5,15,58,.9);color:#fff;box-shadow:0 0 0 2px #fff;padding:.8rem 1rem;pointer-events:none;line-height:1.35}
+.budget.low+.file{bottom:auto;top:1.2rem}
+.file>:first-child{font-weight:600}
+.file>:last-child{font-size:.9375rem;color:#cbd8ff;margin-top:.5rem}
+.facts-list{margin-top:.4rem;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;max-height:calc(100vh - 20rem)}
+.facts-list>div{display:grid;grid-template-columns:10.5rem 1fr;gap:.8rem;flex:none;padding:.12rem 0}
+.facts-list.long{-webkit-mask:linear-gradient(#0000,#000 2.4rem);mask:linear-gradient(#0000,#000 2.4rem)}
+.facts-list b{font-weight:400;color:#9dc0ff}
+.facts-list span{overflow-wrap:anywhere}
+@media(max-width:699px){.file{left:.6rem;bottom:.6rem;width:calc(100vw - 1.2rem);font-size:.9375rem}.facts-list{max-height:8.6rem}.facts-list>div{grid-template-columns:8.5rem 1fr}.file>:last-child{font-size:.875rem}}`;
 
 // Copies of what is on the page: single letters of the title, words, equations, pictures.
 function gather(limit) {
@@ -111,15 +123,25 @@ window.chaos = () => {
   let bodies = gather(W < 700 ? 46 : 110);
   const layer = document.createElement('div'); layer.className = 'loose'; layer.setAttribute('aria-hidden', 'true');
   const sparks = document.createElement('canvas'), ink = sparks.getContext('2d'); let bits = [];
-  sparks.width = W; sparks.height = H; layer.append(...bodies.map((b) => b.el), sparks);
+  const sheet = () => { const d = Math.min(2, devicePixelRatio || 1); sparks.width = W * d; sparks.height = H * d; ink.setTransform(d, 0, 0, d, 0, 0); };
+  sheet(); layer.append(...bodies.map((b) => b.el), sparks);
   const meter = document.createElement('div'); meter.className = 'budget'; meter.setAttribute('role', 'group'); meter.setAttribute('aria-label', 'Privacy budget');
-  meter.innerHTML = '<b></b><small></small><button type="button">Restore privacy</button>';
-  const [value, verdict, restore] = meter.children;
+  meter.innerHTML = '<b></b><button type="button">Restore privacy</button><small></small><button type="button" class="mute" hidden></button>';
+  const [value, restore, verdict, mute] = meter.children;
+  const fetched = (name, then) => { if (window[name]) return then(); const s = document.createElement('script'); s.src = here.replace('chaos.js', { tunnel: 'tunnel', hum: 'sound', you: 'you' }[name] + '.js'); s.onload = () => { if (running) then(); }; document.head.append(s); };
   // The far end needs WebGL and loads while the page is still behaving. Without it, chaos just carries on.
-  const page = document.createElement('canvas'), pen = page.getContext('2d'), code = document.createElement('script'); let trip = null, sharp = 1;
-  const load = () => { if (running && !trip) trip = window.tunnel(page, document.querySelector('canvas.air')); if (trip) { trip.canvas.className = 'deep'; trip.canvas.style.opacity = 0; } };
-  if (window.tunnel) load(); else { code.src = here.replace('chaos.js', 'tunnel.js'); code.onload = load; document.head.append(code); }
-  document.body.append(layer, meter); parts.forEach((p) => { p.inert = true; }); root.classList.add('chaos'); restore.focus({ preventScroll: true });
+  const page = document.createElement('canvas'), pen = page.getContext('2d'); let trip = null, sharp = 1;
+  fetched('tunnel', () => { trip = window.tunnel(page, document.querySelector('canvas.air')); if (trip) { trip.canvas.className = 'deep'; trip.canvas.style.opacity = 0; } });
+  // Sound: only if the browser allows it, and it stays off once someone has turned it off.
+  const speakers = window.speakers; let tune = null, quiet = false; try { quiet = localStorage.getItem('quiet') === '1'; } catch {}
+  const hear = () => { mute.hidden = !tune; mute.textContent = quiet ? 'Sound on' : 'Mute'; if (tune) quiet || document.hidden ? speakers.suspend() : speakers.resume(); };
+  if (speakers) fetched('hum', () => { try { tune = window.hum(speakers); } catch {} hear(); });
+  mute.addEventListener('click', () => { quiet = !quiet; try { localStorage.setItem('quiet', quiet ? '1' : '0'); } catch {} hear(); });
+  // What this page can tell about whoever is looking at it, one line at a time.
+  const file = document.createElement('div'); file.className = 'file'; file.hidden = true; file.setAttribute('role', 'group'); file.setAttribute('aria-label', 'What this page can tell about you');
+  file.innerHTML = '<div>What this page can tell about you</div><div class="facts-list"></div><div>Your browser told it all of this. None of it has been sent or saved.</div>';
+  let them = null, shown = [], due = 5, fresh = 0; fetched('you', () => { them = window.you(); });
+  document.body.append(layer, meter, file); parts.forEach((p) => { p.inert = true; }); root.classList.add('chaos'); restore.focus({ preventScroll: true });
 
   // Walls, and the meter, which things can land on.
   const still = (x, y, hw, hh) => ({ x, y, hw, hh, a: 0, vx: 0, vy: 0, w: 0, r: Math.hypot(hw, hh), loose: false, im: 0, ii: 0, wall: true });
@@ -150,7 +172,7 @@ window.chaos = () => {
 
   const burst = (x, y, n, force) => { for (let i = 0; i < n && bits.length < 260; i++) { const a = Math.random() * 6.3, v = force * (.3 + Math.random()); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, size: 4 + 4 * Math.floor(Math.random() * 3), c: pick(['#fff', '#9dc0ff', '#2f62ff', RED]), t: Math.random() < .35 ? pick(HEX) : '' }); } };
   const blast = (x, y, force) => {
-    burst(x, y, 8 + force / 45, force * .6);
+    burst(x, y, 8 + force / 45, force * .6); if (force > 500) tune?.boom(Math.min(1.5, force / 1100));
     for (const b of bodies) { const dx = b.x - x, dy = b.y - y, d = Math.hypot(dx, dy) + 40, k = force * Math.exp(-d / (180 + force / 6)); if (!b.inside && !b.loose) continue; if (k > 60) free(b); if (b.loose) { b.vx += dx / d * k; b.vy += dy / d * k; b.w += spread(k / 90); } }
   };
   // Late on, a word that is hit hard enough comes apart into its letters.
@@ -166,7 +188,7 @@ window.chaos = () => {
   };
   // A hard knock: each word leaks a letter to the other.
   const leak = (p, q, at, how) => {
-    burst(at.x, at.y, Math.min(9, how / 90), how * .5);
+    burst(at.x, at.y, Math.min(9 - 7 * melt, how / 90), how * .5);
     for (const b of [p, q]) { b.el.style.transition = 'none'; b.el.style.color = RED; clearTimeout(b.red); b.red = setTimeout(() => { b.el.style.transition = ''; b.el.style.color = '#fff'; }, 160); }
     if (p.text && q.text && !p.big && !q.big) { const i = Math.floor(Math.random() * p.text.length), j = Math.floor(Math.random() * q.text.length); [p.text[i], q.text[j]] = [q.text[j], p.text[i]]; write(p); write(q); }
   };
@@ -184,8 +206,8 @@ window.chaos = () => {
   const stay = (e) => e.preventDefault(); layer.addEventListener('wheel', stay, { passive: false }); layer.addEventListener('touchmove', stay, { passive: false });
   let typed = ''; // typing "elves" is a short cut
   const keys = (e) => { typed = (typed + e.key).slice(-5).toLowerCase(); if (typed === 'elves' && trip) age = Math.max(age, ELVES - 5); if (e.key === 'Escape') heal(); else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) e.preventDefault(); };
-  const fit = () => { W = innerWidth; H = innerHeight; resized = true; sparks.width = W; sparks.height = H; build(); if (melt) trip.fit(); for (const b of bodies) { free(b); b.x = clamp(b.x, 0, W); b.y = clamp(b.y, 0, H); } };
-  addEventListener('keydown', keys); addEventListener('resize', fit); addEventListener('pagehide', done);
+  const fit = () => { W = innerWidth; H = innerHeight; resized = true; sheet(); build(); if (soft) trip?.fit(); for (const b of bodies) { free(b); b.x = clamp(b.x, 0, W); b.y = clamp(b.y, 0, H); } };
+  addEventListener('keydown', keys); addEventListener('resize', fit); addEventListener('pagehide', done); document.addEventListener('visibilitychange', hear);
 
   // What the world is doing to them.
   const moods = {
@@ -195,7 +217,7 @@ window.chaos = () => {
     clump: (b) => { const dx = W / 2 - b.x, dy = H * .42 - b.y, d = Math.hypot(dx, dy) + 80; return [dx / d * 1300, dy / d * 1300]; },
   };
   let mood = 'drift', pull = 0, change = 0, frame = 0, last = performance.now(), age = 0, spent = .1, wild = -1, next = 0, over = 0, swell = 0;
-  let melt = 0, hole = 0, rush = 0, flow = 0, moved = 0, rested = false, speaker = -1, saying = '', since = 0, turn = 0;
+  let soft = 0, melt = 0, hole = 0, rush = 0, flow = 0, moved = 0, rested = false, speaker = -1, saying = '', since = 0, turn = 0, told = [];
   // How far epsilon has got from one value to another, 0 to 1.
   function upto(from, to) { return clamp(Math.log(spent / from) / Math.log(to / from), 0, 1); }
   const often = (perSecond, dt) => Math.random() < perSecond * dt;
@@ -240,6 +262,7 @@ window.chaos = () => {
       pen.globalAlpha = 1 - hole * (1 - (b.fade ?? 1)); if (pen.globalAlpha < .02) continue;
       const c = Math.cos(b.a) * b.k * sharp, s = Math.sin(b.a) * b.k * sharp; pen.setTransform(c, s, -s, c, b.x * sharp, b.y * sharp);
       if (b.img) { pen.drawImage(b.img, -b.W / 2, -b.H / 2, b.W, b.H); continue; }
+      if (!b.text && !b.said) continue;
       pen.font = b.type; pen.fillStyle = b.el.style.color; pen.fillText(b.text ? b.text.join('') : b.said, 0, b.base);
     }
   };
@@ -247,9 +270,9 @@ window.chaos = () => {
   const fly = (dt) => {
     for (const b of bodies) {
       free(b); b.deep ??= .1 + .9 * Math.random(); b.way ??= Math.random() * 6.283; b.deep -= dt * (.04 + .15 * b.deep) * (1 + .5 * rush);
-      const again = b.deep < .05; if (again) { b.deep = 1; b.way = Math.random() * 6.283; }
+      const again = b.deep < .05; if (again) { b.deep = 1; b.way = Math.random() * 6.283; if (b.text && !b.big && shown.length && Math.random() < .75) b.text = [...(pick(shown).fly() || pick(HEX))]; } // by now most of what flies past is about the visitor
       b.fade = Math.min(clamp((b.deep - .1) / .26, 0, 1), clamp((1 - b.deep) / .08, 0, 1)); // gone before it goes by fast enough to flicker
-      const out = Math.max(W, H) * .06 / b.deep, a = b.way + age * .12, x = W / 2 + Math.cos(a) * out, y = H / 2 + Math.sin(a) * out, k = Math.min(b.big ? 1.2 : 2.6, (b.big ? .06 : .2) / b.deep), near = again ? 1 : 1 - Math.exp(-dt * 5 * hole);
+      const out = Math.max(W, H) * .06 / b.deep, a = b.way + age * .12, x = W / 2 + Math.cos(a) * out, y = H / 2 + Math.sin(a) * out, large = b.big || b.r > 90, k = Math.min(large ? 1.2 : 2.6, (large ? .06 : .2) / b.deep), near = again ? 1 : 1 - Math.exp(-dt * 5 * hole);
       b.x += (x - b.x) * near; b.y += (y - b.y) * near; b.k += (k - b.k) * near; b.a += (Math.sin(a * 2 + b.way) * .5 - b.a) * near;
     }
   };
@@ -258,35 +281,55 @@ window.chaos = () => {
   const assemble = (dt) => {
     const m = least(), wide = W / m, tall = H / m;
     elves.forEach((e, i) => {
-      e.awake = clamp((age - ELVES - i * 1.6) / 1.8, 0, 1); e.hop = Math.max(0, e.hop - dt * 1.4);
-      const pop = e.awake < 1 ? e.awake * (1 + .5 * Math.sin(e.awake * 3.14)) : 1, r = i * 1.2566 + .5 + Math.sin(age * .11) * .6 + age * .05, a = r - .2 * Math.sin(2 * r) * Math.sign(wide - tall), up = Math.sin(e.hop * 3.14) * .09;
-      e.size = Math.max(.001, (i ? .125 + .02 * Math.min(1, wide * tall - 1) : .2) * (1 + .06 * Math.sin(age * .8 + i * 2)) * pop);
-      e.x = i ? Math.cos(a) * (wide * .5 - .17) : .02 * Math.sin(age * .5); e.y = (i ? Math.sin(a) * (tall * .5 - .2 - 65 / m) - 65 / m : -65 / m + .02 * Math.sin(age * .7)) + up;
+      e.awake = clamp((age - ELVES - i * 2.2) / 3.5, 0, 1); e.hop = Math.max(0, e.hop - dt * 1.4);
+      const pop = .35 + .65 * Math.sin(e.awake * 1.5708), r = i * 1.2566 + .5 + Math.sin(age * .11) * .6 + age * .05, a = r - .1 * Math.sin(2 * r) * Math.sign(wide - tall), up = Math.sin(e.hop * 3.14) * .09;
+      e.size = Math.max(.001, (i ? .17 + .03 * Math.min(1, wide * tall - 1) : .3) * (1 + .06 * Math.sin(age * .8 + i * 2)) * pop);
+      e.x = i ? Math.cos(a) * (wide * .5 - .19) : .02 * Math.sin(age * .5); e.y = (i ? Math.sin(a) * (tall * .5 - .2 - 65 / m) - 65 / m : -65 / m + .02 * Math.sin(age * .7)) + up;
       e.lean = .16 * Math.sin(age * .9 + i * 1.7) + e.hop * Math.sin(age * 9) * .15; e.px = W / 2 + e.x * m; e.py = H / 2 - e.y * m;
     });
   };
-  const speak = (i) => { speaker = i; saying = SAYINGS[turn++ % SAYINGS.length]; since = age; };
+  const speak = (i) => { // about the visitor two times out of three
+    const known = turn % 3 ? shown.map((f) => f.say()).filter((s) => s && !told.includes(s)) : [], old = turn % (3 * SAYINGS.length) / 3 | 0;
+    speaker = i; saying = known.length ? pick(known) : SAYINGS[turn % 3 ? turn % SAYINGS.length : old]; told = [...told, saying].slice(-9); turn++; since = age; if (melt) tune?.speak(.5 + saying.length / 17, i);
+  };
   const talk = () => {
     if (elves[0].awake < 1) return;
     if (speaker < 0 || age - since > 5.2) speak(turn % 6);
-    const e = elves[speaker], n = Math.floor((age - since) * 17); if (e.awake < 1 || age - since > 4.4) return;
-    const text = [...saying].slice(0, n).map((c, i) => c !== ' ' && i > n - 6 && n < saying.length + 6 ? pick(HEX) : c).join(''), size = W < 700 ? 19 : 25; // arrives as hex, then makes sense
-    ink.font = `600 ${size}px ${getComputedStyle(document.body).fontFamily}`; ink.textAlign = 'left';
-    const w = ink.measureText(saying).width + size * 1.6, h = size * 2, under = !speaker || e.py - e.size * least() * 1.25 - h < 130, x = clamp(e.px - w / 2, 10, W - w - 10), y = clamp(under ? e.py + e.size * least() * 1.1 : e.py - e.size * least() * 1.25 - h, 10, H - h - 10);
-    ink.fillStyle = '#fff'; ink.fillRect(x - 3, y - 3, w + 6, h + 6); ink.fillRect(clamp(e.px, x + 12, x + w - 12) - 6, under ? y - 12 : y + h, 12, 12); ink.fillStyle = '#050f3a'; ink.fillRect(x, y, w, h);
-    ink.fillStyle = '#fff'; ink.fillText(text, x + size * .8, y + size * 1.33);
+    const e = elves[speaker], n = Math.floor((age - since) * 17), left = 5.2 - age + since; if (e.awake < 1) return;
+    const size = W < 700 ? 22 : 32, widest = Math.min(W - 40, 620), lines = [[]]; ink.font = `600 ${size}px ${getComputedStyle(document.body).fontFamily}`; ink.textAlign = 'center';
+    for (const word of saying.split(' ')) { if (lines.at(-1).length && ink.measureText([...lines.at(-1), word].join(' ')).width > widest) lines.push([]); lines.at(-1).push(word); }
+    // It arrives as hex, a letter at a time, floating, and then makes sense.
+    const reach = e.size * least(), h = size * 1.3, above = speaker && e.py - reach * 1.2 - h * lines.length > 150, y0 = clamp(above ? e.py - reach * 1.15 - h * (lines.length - 1) : e.py + reach * 1.12 + h, 150, H - 16 - h * (lines.length - 1)); let at = 0;
+    ink.fillStyle = '#fff'; ink.shadowColor = '#020828'; ink.globalAlpha = clamp(left / .7, 0, 1);
+    lines.forEach((words, l) => {
+      const line = words.join(' '), wide = ink.measureText(line).width, x0 = clamp(e.px, wide / 2 + 20, W - wide / 2 - 20) - wide / 2;
+      [...line].forEach((c, k) => { const i = at++; if (i >= n || c === ' ') return; const x = x0 + ink.measureText(line.slice(0, k)).width + ink.measureText(c).width / 2, y = y0 + l * h + Math.sin(age * 2.2 + i * .45) * size * .09, char = i > n - 6 && n < saying.length + 6 ? pick(HEX) : c; ink.shadowBlur = 5; ink.fillText(char, x, y); ink.shadowBlur = size * .8; ink.fillText(char, x, y); }); at++;
+    });
+    ink.shadowBlur = 0; ink.globalAlpha = 1;
+  };
+  // Another line in the file every few seconds, all of it before the tunnel, where it comes loose too.
+  const read = () => {
+    if (!them || (age < due && age < TUNNEL)) return;
+    const left = them.facts.filter((f) => !shown.includes(f)), take = age < TUNNEL ? 1 : left.length; due = age + (TUNNEL - 6 - age) / Math.max(1, left.length);
+    for (const f of left) { if (!f.value()) continue; const row = document.createElement('div'); row.innerHTML = '<b></b><span></span>'; row.firstChild.textContent = f.label; f.row = row.lastChild; f.since = age; file.children[1].append(row); shown.push(f); if (take === 1) break; }
+    file.hidden = !shown.length; const list = file.children[1]; list.classList.toggle('long', list.scrollHeight > list.clientHeight + 2);
+  };
+  const keep = () => {
+    read(); const whole = age > fresh; if (whole) fresh = age + .5;
+    if (hole < 1) for (const f of shown) { const n = (age - f.since) * 40; if (!whole && n > 60) continue; const v = f.value(), t = n < v.length + 4 ? [...v].slice(0, n).map((c, i) => c !== ' ' && i > n - 5 ? pick(HEX) : c).join('') : v; if (f.row.textContent !== t) f.row.textContent = t; }
+    if (hole) { file.style.opacity = 1 - hole; if (hole === 1) file.hidden = true; }
   };
   function far(dt, gap) {
     if (!trip?.ok) return;
     const toward = (v, to, pace) => v + clamp(to - v, -pace * dt, pace * dt);
-    melt = toward(melt, clamp((age - MELT) / 26, 0, 1), .4); hole = toward(hole, clamp((age - TUNNEL) / 9, 0, 1), .3);
-    if (!melt) return;
-    if (!moved) { moved = .001; layer.prepend(trip.canvas); layer.classList.add('deep'); bodies.forEach((b) => { if (b.inside) free(b); }); root.classList.add('bare'); }
+    soft = toward(soft, clamp((age - SMEAR) / 1.2, 0, 1), 2); melt = toward(melt, clamp((age - MELT) / 26, 0, 1), .4); hole = toward(hole, clamp((age - TUNNEL) / 9, 0, 1), .3);
+    if (!soft) return;
+    if (!moved) { moved = .001; layer.prepend(trip.canvas); layer.classList.add('deep'); bodies.forEach((b) => { if (b.big) free(b); else if (b.inside) wake(b); }); root.classList.add('bare'); }
     if (moved < 1) { moved = Math.min(1, moved + dt); trip.canvas.style.opacity = moved; }
     rush = Math.max(0, rush - dt * .5); flow += dt * (1 + .3 * rush);
     if (hole === 1 && !rested) { rested = true; document.dispatchEvent(new CustomEvent('wild', { detail: { wild, flood: 1, rest: true } })); } // out of sight now
     print(); assemble(dt);
-    const m = least(); try { trip.draw({ gap, melt, hole, time: age, flow, elves, speaker: age - since < .6 + saying.length / 17 ? speaker : -9, eye: [clamp((hand.x - W / 2) / m * 2, -1, 1), clamp((H / 2 - hand.y) / m * 2, -1, 1)] }); } catch { trip = null; layer.classList.remove('deep'); hole = 0; }
+    const m = least(); try { trip.draw({ gap, soft, melt, hole, time: age, flow, elves, speaker: age - since < .6 + saying.length / 17 ? speaker : -9, eye: [clamp((hand.x - W / 2) / m * 2, -1, 1), clamp((H / 2 - hand.y) / m * 2, -1, 1)] }); } catch { trip = null; layer.classList.remove('deep'); hole = 0; }
   }
   function tick(now) {
     frame = requestAnimationFrame(tick);
@@ -295,13 +338,13 @@ window.chaos = () => {
     over = gone ? clamp((age - 4 * DECADE) / 45, .01, 1) : 0; // and after that it keeps building
     value.textContent = 'ε = ' + (gone ? '∞' : spent < 1 ? spent.toFixed(2) : spent < 10 ? spent.toFixed(1) : Math.round(spent));
     meter.style.setProperty('--spent', Math.round(upto(.1, 1000) * 100) + '%');
-    const words = elves[0].awake ? 'They know who you are' : hole ? 'No way back' : gone ? 'No privacy left' : spent <= 1 ? 'Strong privacy' : spent <= 10 ? 'Reasonable privacy' : 'Weak privacy';
+    const words = elves[0].awake ? 'They have read your file' : hole ? 'No way back' : gone ? 'No privacy left' : spent <= 1 ? 'Strong privacy' : spent <= 10 ? 'Reasonable privacy' : 'Weak privacy';
     if (verdict.textContent !== words) verdict.textContent = words;
 
     // The pattern spreads over the page, then gets rougher.
     const level = Math.max(.02, Math.round(upto(.15, 1000) * 50) / 50); if (level !== wild && !rested) { wild = level; document.dispatchEvent(new CustomEvent('wild', { detail: { wild, flood: Math.max(.002, upto(.4, 40)) } })); }
     if (!lit && spent > 2.2) { lit = true; root.classList.add('lit'); for (const b of bodies) if (b.awake) b.el.style.color = '#fff'; }
-    if (spent > 45 && !root.classList.contains('bare')) { bodies.forEach((b) => { if (b.big) free(b); else if (b.inside) wake(b); }); root.classList.add('bare'); }
+    if (age > SMEAR && !root.classList.contains('bare')) { bodies.forEach((b) => { if (b.big) free(b); else if (b.inside) wake(b); }); root.classList.add('bare'); }
 
     // First letters flicker into hex, then words tremble and slip, then they come loose.
     const near = (b) => b.inside && (!b.big || spent > 2.5);
@@ -327,13 +370,14 @@ window.chaos = () => {
     ink.clearRect(0, 0, W, H); ink.textAlign = 'left'; ink.font = '600 16px ui-monospace,Menlo,Consolas,monospace';
     bits = bits.filter((p) => (p.life -= dt * 1.3) > 0);
     for (const p of bits) { p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; ink.globalAlpha = Math.min(1, p.life * 2); ink.fillStyle = p.c; if (p.t) ink.fillText(p.t, p.x, p.y); else ink.fillRect(Math.round(p.x / 4) * 4, Math.round(p.y / 4) * 4, p.size, p.size); }
-    ink.globalAlpha = 1; if (hole) talk();
+    ink.globalAlpha = 1; if (hole) talk(); keep();
+    tune?.play({ heat: upto(.1, 1000), over, melt, hole, elves: elves[5].awake * .6 + elves[0].awake * .4, rush });
   }
 
   // Everything goes back to where it was, then the layer goes.
   let healing = false;
   function heal() {
-    if (healing) return; healing = true; cancelAnimationFrame(frame); ink.clearRect(0, 0, W, H); seen.disconnect(); meter.remove(); if (hole) bodies.forEach((b) => place(b));
+    if (healing) return; healing = true; cancelAnimationFrame(frame); ink.clearRect(0, 0, W, H); seen.disconnect(); meter.remove(); file.remove(); tune?.end(); if (hole) bodies.forEach((b) => place(b));
     root.classList.add('healing'); root.classList.remove('chaos', 'lit', 'bare'); layer.offsetWidth; layer.classList.add('home'); layer.classList.remove('deep'); if (trip) trip.canvas.style.opacity = ''; layer.offsetWidth;
     for (const b of bodies) { clearTimeout(b.red); if (b.text) { b.text = [...b.was]; write(b); } b.el.style.transition = ''; b.el.style.color = b.from; b.a = Math.round(b.a / 6.2832) * 6.2832; b.k = 1; [b.x, b.y] = b.home; if (resized) b.el.style.opacity = 0; place(b); }
     let k = 1; const calm = setInterval(() => { k = Math.max(0, k - .1); document.dispatchEvent(new CustomEvent('wild', { detail: { wild: wild * k, flood: k } })); if (!k) clearInterval(calm); }, 45);
@@ -341,9 +385,9 @@ window.chaos = () => {
   }
   function done() {
     if (!running) return; running = false; cancelAnimationFrame(frame);
-    removeEventListener('keydown', keys); removeEventListener('resize', fit); removeEventListener('pagehide', done);
+    removeEventListener('keydown', keys); removeEventListener('resize', fit); removeEventListener('pagehide', done); document.removeEventListener('visibilitychange', hear); them?.stop();
     document.dispatchEvent(new CustomEvent('wild', { detail: { wild: 0, flood: 0 } })); window.CSS?.highlights?.delete('gone'); hidden.forEach((e) => { e.style.visibility = ''; });
-    trip?.end(); layer.remove(); meter.remove(); parts.forEach((p) => { p.inert = false; }); root.classList.remove('chaos', 'healing', 'lit', 'bare');
+    trip?.end(); if (speakers) { window.speakers = null; setTimeout(() => speakers.close().catch(() => {}), 400); } layer.remove(); meter.remove(); file.remove(); parts.forEach((p) => { p.inert = false; }); root.classList.remove('chaos', 'healing', 'lit', 'bare');
     document.getElementById('blow')?.focus({ preventScroll: true });
   }
   restore.addEventListener('click', heal);

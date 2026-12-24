@@ -83,6 +83,7 @@
   const button = document.getElementById('blow'), calm = matchMedia('(prefers-reduced-motion:reduce)');
   const go = () => {
     if (calm.matches) return;
+    try { window.speakers ||= new (window.AudioContext || webkitAudioContext)(); speakers.resume(); } catch {} // sound has to be asked for during the press itself
     if (window.chaos) return chaos();
     const s = document.createElement('script'); s.src = button.dataset.src; s.onload = () => chaos(); document.head.append(s);
   };
