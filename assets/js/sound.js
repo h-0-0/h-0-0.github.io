@@ -65,9 +65,12 @@ window.hum = (ctx) => {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .004); g.gain.exponentialRampToValueAtTime(.0008, t + .26); m.gain.setTargetAtTime(0, t + .01, .06); for (const x of [o, n]) { x.start(t); x.stop(t + .3); }
   };
 
+  // A pop-up arriving: two small bells.
+  const ding = (t = ctx.currentTime + .01) => { const low = pick([784, 880, 988]); [low, low * 1.335].forEach((f, i) => { const at = t + i * .09, g = node('Gain', { gain: 0 }, all), o = node('Oscillator', { type: 'sine', frequency: f }, g), h = node('Oscillator', { type: 'sine', frequency: f * 2.76 }, node('Gain', { gain: .25 }, g)); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.3, at + .004); g.gain.exponentialRampToValueAtTime(.0008, at + .7); for (const x of [o, h]) { x.start(at); x.stop(at + .75); } }); };
+
   let before = ctx.currentTime, beat = before + 3, phrase = before + 12, quick = before, step = 7, climb = 0, tone = before, riff = before, shift = 1, hush = 0, opened = false, heard = 0, last = 0;
   return {
-    boom,
+    boom, ding,
     // The angels: a run of sung syllables for as long as the words take to arrive.
     speak(seconds, who = 0) {
       const from = ctx.currentTime + .03, base = [7, 11, 14, 9, 16, 12][who % 6]; elf.out.gain.cancelScheduledValues(from); elf.wobble.gain.value = 25;

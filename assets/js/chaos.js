@@ -38,7 +38,7 @@ const css = `
 .budget small{grid-row:2;font-size:1.0625rem;color:#cbd8ff}
 .budget button{grid-column:2;font:inherit;font-weight:600;background:#fff;color:#050f3a;border:0;padding:.55rem 1rem;cursor:pointer}
 .budget .mute{background:none;color:#fff;padding:.3rem;text-decoration:underline!important;text-underline-offset:.2em}
-.file{position:fixed;z-index:21;left:1.2rem;bottom:1.2rem;width:min(27rem,calc(100vw - 2.4rem));background:rgba(5,15,58,.9);color:#fff;box-shadow:0 0 0 2px #fff;padding:.8rem 1rem;pointer-events:none;line-height:1.35}
+.file{position:fixed;z-index:21;left:1.2rem;bottom:1.2rem;width:min(27rem,calc(100vw - 2.4rem));background:rgba(5,15,58,.96);color:#fff;box-shadow:0 0 0 2px #fff;padding:.8rem 1rem;pointer-events:none;line-height:1.35}
 .budget.low+.file{bottom:auto;top:1.2rem}
 .file>:first-child{font-weight:600}
 .file>:nth-child(3){font-size:.9375rem;color:#cbd8ff;margin-top:.5rem}
@@ -46,6 +46,22 @@ const css = `
 .file button{pointer-events:auto;margin-top:.6rem;padding:.35rem .8rem}
 .offer{position:fixed;z-index:22;right:1.2rem;bottom:1.2rem;width:min(27rem,calc(100vw - 1.2rem));max-height:calc(100vh - 10rem);overflow:auto;background:#050f3a;color:#fff;box-shadow:0 0 0 2px #fff;padding:.9rem 1rem 0;line-height:1.35}
 .budget.low~.offer{bottom:auto;top:1.2rem}
+.pops{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
+.pop{position:absolute;left:0;top:0;width:min(19rem,calc(100vw - 2.5rem));background:#fff;color:#050f3a;box-shadow:0 0 0 2px #050f3a,6px 6px 0 2px rgba(5,15,58,.55);pointer-events:auto;will-change:transform;line-height:1.3;cursor:default}
+.pop-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--bar);color:#fff;font-weight:600;padding:.1rem .1rem .1rem .7rem;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.pop-top.flip{flex-direction:row-reverse}
+.pop button{font:inherit;font-weight:600;border:0;cursor:pointer;color:inherit;background:none}
+.pop-top button{font-size:1.5rem;line-height:1;width:2rem;height:2rem;flex:none}
+.pop-body{display:flex;gap:.8rem;align-items:center;padding:.8rem .8rem .3rem}
+.pop-body i{font:700 2.6rem/1 inherit;font-style:normal;font-size:2.6rem;font-weight:700;color:var(--bar);min-width:2.6rem;text-align:center}
+.pop p{margin:0}
+.pop-go{display:flex;flex-wrap:wrap;gap:.3rem .8rem;align-items:center;padding:.4rem .8rem .5rem}
+.pop-go button:first-child{background:var(--bar);color:#fff;padding:.5rem .9rem}
+.pop .pop-no{font-weight:400;font-size:.9375rem;padding:.4rem 0;text-decoration:underline!important}
+.pop small{display:block;font-size:.8125rem;padding:0 .8rem .5rem}
+.pop small button{text-decoration:underline!important;padding:.2rem 0}
+.c0{--bar:#1a44e0}.c1{--bar:#b3122d}.c2{--bar:#050f3a;background:#ffe14d}.c3{--bar:#0a6b3c;background:#d6ffe0}
+.pop.over{--bar:#1a44e0;background:#050f3a;color:#fff;box-shadow:0 0 0 2px #fff}
 .offer h2{font-size:1.375rem;margin:0;color:#fff}
 .offer p{margin:.3rem 0 .5rem;color:#cbd8ff}
 .offer label{display:grid;grid-template-columns:1.4rem 1fr;gap:0 .7rem;padding:.35rem 0;cursor:pointer}
@@ -140,7 +156,7 @@ window.chaos = () => {
   const meter = document.createElement('div'); meter.className = 'budget'; meter.setAttribute('role', 'group'); meter.setAttribute('aria-label', 'Privacy budget');
   meter.innerHTML = '<b></b><button type="button">Restore privacy</button><small></small><button type="button" class="mute" hidden></button>';
   const [value, restore, verdict, mute] = meter.children;
-  const fetched = (name, then) => { if (window[name]) return then(); const s = document.createElement('script'); s.src = here.replace('chaos.js', { tunnel: 'tunnel', hum: 'sound', you: 'you' }[name] + '.js'); s.onload = () => { if (running) then(); }; document.head.append(s); };
+  const fetched = (name, then) => { if (window[name]) return then(); const s = document.createElement('script'); s.src = here.replace('chaos.js', { tunnel: 'tunnel', hum: 'sound', you: 'you', pester: 'pester' }[name] + '.js'); s.onload = () => { if (running) then(); }; document.head.append(s); };
   // The far end needs WebGL and loads while the page is still behaving. Without it, chaos just carries on.
   const page = document.createElement('canvas'), pen = page.getContext('2d'); let trip = null, sharp = 1;
   fetched('tunnel', () => { trip = window.tunnel(page, document.querySelector('canvas.air')); if (trip) { trip.canvas.className = 'deep'; trip.canvas.style.opacity = 0; } });
@@ -188,22 +204,25 @@ window.chaos = () => {
   };
   const propose = (title, says, list, byHand) => {
     if (offer || !them || !(list = open(list)).length) return false; offer = document.createElement('form'); offer.className = 'offer'; offer.setAttribute('role', 'dialog'); offer.setAttribute('aria-labelledby', 'offer-title'); const one = list.length === 1;
-    offer.innerHTML = `<h2 id="offer-title">${title}</h2><p>${says}</p>` + list.map((k) => `<label${one ? ' class="one"' : ''}>${one ? '' : `<input type="checkbox" name="${k}">`}<b>${ASKS[k][0]}</b><span>${ASKS[k][1]}</span></label>`).join('') + `<div><button type="button" class="all">${one ? list[0] === 'photo' ? 'Choose a photo' : 'Allow this' : 'Allow all of these'}</button>${one ? '' : '<button type="button">Only what I ticked</button>'}<button type="button">No thanks</button>${byHand ? '' : '<button type="button">Stop asking</button>'}</div>`;
+    offer.innerHTML = `<h2 id="offer-title">${title}</h2><p><b>This one is real.</b> ${says}</p>` + list.map((k) => `<label${one ? ' class="one"' : ''}>${one ? '' : `<input type="checkbox" name="${k}">`}<b>${ASKS[k][0]}</b><span>${ASKS[k][1]}</span></label>`).join('') + `<div><button type="button" class="all">${one ? list[0] === 'photo' ? 'Choose a photo' : 'Allow this' : 'Allow all of these'}</button>${one ? '' : '<button type="button">Only what I ticked</button>'}<button type="button">No thanks</button>${byHand ? '' : '<button type="button">Stop asking</button>'}</div>`;
     const press = { 'Only what I ticked': () => agree([...offer.querySelectorAll('input:checked')].map((i) => i.name)), 'No thanks': refuse, 'Stop asking': () => { round = ROUNDS.length; refuse(); } };
     offer.lastChild.addEventListener('click', (e) => e.target.matches('.all') ? agree(list) : press[e.target.textContent]?.()); offer.addEventListener('submit', (e) => e.preventDefault()); // so Enter on a box can't say yes to everything
-    document.body.append(offer); if (byHand) offer.querySelector('input,button').focus({ preventScroll: true }); return true;
+    document.body.append(offer); if (byHand) offer.querySelector('input,button').focus({ preventScroll: true }); else { const o = offer; o.inert = true; setTimeout(() => { o.inert = false; }, 1200); } return true; // nobody should say yes because it turned up under a click meant for something else
   };
   const nag = () => {
     if (offer || !them || healing || age < patience || !ROUNDS[round] || age < ROUNDS[round][0]) return; const [at, ...what] = ROUNDS[round++];
     if (propose(...what) && at > ANGELS) { speak(0); saying = what[0].toLowerCase(); }
   };
   file.lastChild.addEventListener('click', () => { if (offer) refuse(); propose('What else may we see?', 'Any of it. All of it.', Object.keys(ASKS), true); });
-  let them = null, shown = [], due = 5, fresh = 0; fetched('you', () => { them = window.you(); note(); });
+  let pops = null, them = null, shown = [], due = 5, fresh = 0; fetched('you', () => {
+    them = window.you(); note();
+    fetched('pester', () => { pops = window.pester({ fact: (label) => them.facts.find((f) => f.label === label)?.value() || '', ding: () => tune?.ding(), fell: (x, y) => { burst(x, y, 16, 420); age += .8; rush = 1; }, home: () => restore.focus({ preventScroll: true }), taken: () => [file, offer].filter((e) => e && !e.hidden).map((e) => e.getBoundingClientRect()) }); file.after(pops.box); });
+  });
   document.body.append(layer, meter, file); parts.forEach((p) => { p.inert = true; }); root.classList.add('chaos'); restore.focus({ preventScroll: true });
 
   // Walls, and the meter, which things can land on.
   const still = (x, y, hw, hh) => ({ x, y, hw, hh, a: 0, vx: 0, vy: 0, w: 0, r: Math.hypot(hw, hh), loose: false, im: 0, ii: 0, wall: true });
-  let walls; const build = () => { const m = meter.getBoundingClientRect(), t = 400; walls = [still(W / 2, -t, W, t), still(W / 2, H + t, W, t), still(-t, H / 2, t, H), still(W + t, H / 2, t, H), still(m.left + m.width / 2, m.top + m.height / 2, m.width / 2 + 2, m.height / 2 + 2)]; };
+  let walls, sides; const build = () => { const m = meter.getBoundingClientRect(), t = 400; walls = sides = [still(W / 2, -t, W, t), still(W / 2, H + t, W, t), still(-t, H / 2, t, H), still(W + t, H / 2, t, H), still(m.left + m.width / 2, m.top + m.height / 2, m.width / 2 + 2, m.height / 2 + 2)]; };
   build();
   // In a frame taller than the window one edge can be out of sight; then use the other.
   const seen = new IntersectionObserver(([e]) => { if (e.intersectionRatio < .5) { meter.classList.toggle('low'); build(); } }, { threshold: .5 }); seen.observe(meter);
@@ -291,7 +310,7 @@ window.chaos = () => {
       if (b.k !== b.grow) { const k = b.k + clamp(b.grow - b.k, -dt * 2.4, dt * 2.4), by = k / b.k; b.k = k; b.hw *= by; b.hh *= by; b.r *= by; b.im /= by * by; b.ii /= by ** 4; }
       b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
       if (!b.inside && b.x > b.hw && b.x < W - b.hw && b.y > b.hh && b.y < H - b.hh) b.inside = true;
-      if (b.inside) for (const w of walls) { const at = touch(b, w); if (at) hit(b, w, at); }
+      if (b.inside) for (const w of walls) if (Math.abs(b.x - w.x) < w.hw + b.r && Math.abs(b.y - w.y) < w.hh + b.r) { const at = touch(b, w); if (at) hit(b, w, at); }
       if (!isFinite(b.x + b.y + b.a) || b.x < -W || b.x > 2 * W || b.y < -H || b.y > 2 * H) Object.assign(b, { x: W / 2, y: H / 3, vx: 0, vy: 0, a: 0, w: 0 });
     }
     // Sweep from left to right, so each body only meets its neighbours.
@@ -431,8 +450,9 @@ window.chaos = () => {
       if (was === 'clump') blast(W / 2, H * .42, 1000 + 900 * upto(100, 1000)); else if (over && often(.6, 1)) blast(W * Math.random(), H * Math.random(), 900 + 900 * over);
       pull = .75 + .35 * upto(30, 1000) + 1.1 * over; change = age + (4.6 - 1.8 * upto(30, 1000) - 1.7 * over) * (.8 + .4 * Math.random());
     }
+    if (pops) { pops.step(dt, age, { heat: upto(.1, 1000), melt, hole, angels: angels[0].awake }); walls = pops.boxes.slice(-7).map((p) => still(p.x, p.y, p.w / 2, p.h / 2)).concat(sides); }
     if (hole) fly(dt); else { step(dt / 2, age); step(dt / 2, age); }
-    if (!hole) for (const b of bodies) if (b.loose && b.inside) for (const w of walls) { const at = touch(b, w); if (at) hit(b, w, at); } // nothing gets squeezed out
+    if (!hole) for (const b of bodies) if (b.loose && b.inside) for (const w of walls) if (Math.abs(b.x - w.x) < w.hw + b.r && Math.abs(b.y - w.y) < w.hh + b.r) { const at = touch(b, w); if (at) hit(b, w, at); } // the edges come last, so nothing gets squeezed out
     far(dt, gap);
     const shiver = 2.4 * upto(.25, 8); if (!hole) for (const b of bodies) if (b.loose) place(b); else if (b.awake) place(b, spread(shiver), spread(shiver));
 
@@ -446,7 +466,7 @@ window.chaos = () => {
   // Everything goes back to where it was, then the layer goes.
   let healing = false;
   function heal() {
-    if (healing) return; healing = true; cancelAnimationFrame(frame); ink.clearRect(0, 0, W, H); seen.disconnect(); meter.remove(); file.remove(); offer?.remove(); tune?.end(); if (hole) bodies.forEach((b) => place(b));
+    if (healing) return; healing = true; cancelAnimationFrame(frame); ink.clearRect(0, 0, W, H); seen.disconnect(); meter.remove(); file.remove(); offer?.remove(); pops?.end(); tune?.end(); if (hole) bodies.forEach((b) => place(b));
     root.classList.add('healing'); root.classList.remove('chaos', 'lit', 'bare'); layer.offsetWidth; layer.classList.add('home'); layer.classList.remove('deep'); if (trip) trip.canvas.style.opacity = ''; layer.offsetWidth;
     for (const b of bodies) { clearTimeout(b.red); if (b.text) { b.text = [...b.was]; write(b); } b.el.style.transition = ''; b.el.style.color = b.from; b.a = Math.round(b.a / 6.2832) * 6.2832; b.k = 1; [b.x, b.y] = b.home; if (resized) b.el.style.opacity = 0; place(b); }
     let k = 1; const calm = setInterval(() => { k = Math.max(0, k - .1); document.dispatchEvent(new CustomEvent('wild', { detail: { wild: wild * k, flood: k } })); if (!k) clearInterval(calm); }, 45);
@@ -456,7 +476,7 @@ window.chaos = () => {
     if (!running) return; running = false; cancelAnimationFrame(frame);
     removeEventListener('keydown', keys); removeEventListener('resize', fit); removeEventListener('pagehide', done); document.removeEventListener('visibilitychange', hear); them?.stop();
     document.dispatchEvent(new CustomEvent('wild', { detail: { wild: 0, flood: 0 } })); window.CSS?.highlights?.delete('gone'); hidden.forEach((e) => { e.style.visibility = ''; });
-    trip?.end(); if (speakers) { window.speakers = null; setTimeout(() => speakers.close().catch(() => {}), 400); } layer.remove(); meter.remove(); file.remove(); offer?.remove(); parts.forEach((p) => { p.inert = false; }); root.classList.remove('chaos', 'healing', 'lit', 'bare');
+    trip?.end(); if (speakers) { window.speakers = null; setTimeout(() => speakers.close().catch(() => {}), 400); } layer.remove(); meter.remove(); file.remove(); offer?.remove(); pops?.end(); parts.forEach((p) => { p.inert = false; }); root.classList.remove('chaos', 'healing', 'lit', 'bare');
     document.getElementById('blow')?.focus({ preventScroll: true });
   }
   restore.addEventListener('click', heal);
