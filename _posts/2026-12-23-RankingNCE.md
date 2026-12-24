@@ -5,63 +5,67 @@ author: "Henry Bourne"
 date: 2026-12-23 08:00:00 +0000
 categories: blog
 tags: [blog]
-summary: What goes wrong with binary NCE for conditional models, and how picking the real sample out of a line-up fixes it.
+summary: Why Binary NCE struggles with conditional models, and how ranking samples against each other helps.
 series: nce
 part: 2
 short: Ranking NCE
 math: true
 ---
 
-This is the 2nd in a series of 3 posts on Noise Contrastive Estimation (NCE). In the [first post]({{ '/BinaryNCE' | relative_url }}) we fitted a model we couldn't normalise by training a classifier to tell data from noise. It's been a while since I wrote it, and my research has since moved on to privacy, but I'd like to finish what I started!
+This is the 2nd in a series of 3 blog posts on Noise Contrastive Estimation (NCE). If you haven't read the [first one]({{ '/BinaryNCE' | relative_url }}) I'd recommend starting there, as we'll be reusing a lot of the notation and ideas! It's been a while since I wrote it and my research has since moved on to privacy, but I'd like to finish what I started.
 
-Last time I left two things open: when the self-normalising trick breaks down, and why a classification objective ends up estimating a density ratio. This post answers both. It mostly follows Ma and Collins' paper ['Noise Contrastive Estimation and Negative Sampling for Conditional Models: Consistency and Statistical Efficiency'](https://arxiv.org/abs/1809.01812). As before, <span style="color:green;">assumptions are in green</span>.
+In the last blog post we saw how Binary NCE can be used to estimate a parameterized statistical model when we can't use the MLE. I finished by saying that it isn't always so great, because of the self-normalising assumption. I also promised to show mathematically why this kind of objective function leads to us estimating a density ratio. In this blog post we'll do both, and look at how Ranking NCE lets us get rid of the self-normalising assumption. We'll mostly be following the paper ['Noise Contrastive Estimation and Negative Sampling for Conditional Models: Consistency and Statistical Efficiency'](https://arxiv.org/abs/1809.01812) by Ma and Collins.
 
-## From one normalising constant to many
+Again, I'm going to put <span style="color:green;">assumptions in green</span> so that they are easily identifiable!
 
-In the first post we modelled a single distribution, so there was a single normalising constant to estimate. Often we want a *conditional* model instead, for example the next word $$y$$ given the words before it $$x$$:
+## What if our model is conditional?
+
+Last time we were estimating a single distribution, so there was only one normalizing constant to worry about. But often what we want is a *conditional* model. For example, in language modelling we want the probability of the next word, $$y$$, given the words that came before it, $$x$$. Let's consider what our model looks like now:
 
 $$
 p_{m}(y \mid x;\theta) = \frac{\exp(s(x,y;\theta))}{Z(x;\theta)}, \qquad Z(x;\theta) = \sum_{y'} \exp(s(x,y';\theta))
 $$
 
-Here $$s$$ is a score function, such as a neural network. The important change is that $$Z(x;\theta)$$ depends on $$x$$. There is now one normalising constant for every possible input.
+Where $$s(x,y;\theta)$$ is a score function that tells us how well $$y$$ goes with $$x$$ (this could be a neural network, for example). Notice that the normalizing constant, $$Z(x;\theta)$$, now depends on $$x$$! So we no longer have just one normalizing constant, we have one for every possible value of $$x$$.
 
-## Where binary NCE struggles
+## Why not Binary NCE?
 
-Binary NCE deals with a normalising constant by making it a parameter, $$c$$. With a conditional model we have two choices, and neither is great:
+In Binary NCE we dealt with the normalizing constant by adding it as a parameter, $$c$$, and estimating it along with all our other parameters. If we try to do the same thing here we have two options:
 
-* Learn a separate constant $$c_{x}$$ for every $$x$$. If $$x$$ is a sequence of words, there are far too many.
-* Learn one constant and <span style="color:green;">assume that $$Z(x;\theta^{*})$$ is the same for every $$x$$</span>, so that the model normalises itself.
+* Add a parameter $$c_{x}$$ for every value of $$x$$. If $$x$$ is a sequence of words then this is a lot of parameters!
+* Add just one parameter, $$c$$, and <span style="color:green;">assume that $$Z(x;\theta^{*})$$ is the same for every $$x$$</span>.
 
-The second choice is the self-normalisation assumption. It asks for one equation to hold for every possible $$x$$, using only the parameters in $$\theta$$ and one constant. When there are many more values of $$x$$ than parameters, that is a lot to ask. A very flexible model may get close, but we have no guarantee.
+The second option is the self-normalising assumption. It's a pretty strong assumption, as we need it to hold for every possible $$x$$ and we only have our model parameters and $$c$$ to make that happen. This is what I was getting at in the last blog post when I said we can't use Binary NCE if there are many more possible values than free parameters. If our model is very flexible it might get close, but we don't have any guarantee that it will 😞.
 
-## The idea: a line-up
+## Let's rank instead!
 
-Binary NCE shows the classifier one sample and asks "is this real or noise?". Ranking NCE shows it several samples at once and asks "which one of these is real?".
+In Binary NCE we show our classifier one sample and it has to guess whether it's 'real' or noise. In Ranking NCE we instead show it a few samples at once, only one of which is real, and it has to guess which one. For each observed pair $$(x, y_{0})$$ we:
 
-For each observed pair $$(x, y_{0})$$ we:
+* Sample $$K$$ noise samples, $$y_{1}, \dots, y_{K}$$, from a noise distribution $$p_{n}(\cdot)$$.
+* Give each of the $$K+1$$ samples a score, correcting for how likely it is under the noise distribution: $$\bar{s}(x,y;\theta) = s(x,y;\theta) - \log p_{n}(y)$$.
+* Maximize the log probability of choosing the real one.
 
-* Draw $$K$$ noise samples $$y_{1}, \dots, y_{K}$$ from a noise distribution $$p_{n}(\cdot)$$.
-* Score every candidate, correcting for how likely the noise distribution was to produce it: $$\bar{s}(x,y;\theta) = s(x,y;\theta) - \log p_{n}(y)$$.
-* Maximise the log-probability of picking out the real one:
+This gives us the following objective function:
 
 $$
 J_{R}(\theta) = \mathbb{E}\left[ \log \frac{\exp(\bar{s}(x,y_{0};\theta))}{\sum_{k=0}^{K} \exp(\bar{s}(x,y_{k};\theta))} \right]
 $$
 
-This is the cross-entropy loss for a classification problem with $$K+1$$ classes, where the class is the position of the real sample.
+If you've trained a classifier before this should look familiar! Up to a minus sign it's the cross entropy loss for a classification problem with $$K+1$$ classes, where the class is which of the $$K+1$$ samples is the real one.
 
-Now look at what happens to the normalising constant. Suppose we had used the properly normalised model, which subtracts $$\log Z(x;\theta)$$ from every score. Each term in the fraction is then divided by the same $$Z(x;\theta)$$, because every candidate shares the same $$x$$. It cancels:
+So how does this help us with the normalizing constant? Let's see what happens if we use the normalized model instead, which means dividing by $$Z(x;\theta)$$ everywhere:
 
 $$
-\frac{\exp(\bar{s}(x,y_{0}))/Z(x)}{\sum_{k} \exp(\bar{s}(x,y_{k}))/Z(x)} = \frac{\exp(\bar{s}(x,y_{0}))}{\sum_{k} \exp(\bar{s}(x,y_{k}))}
+\frac{\exp(\bar{s}(x,y_{0};\theta))/Z(x;\theta)}{\sum_{k} \exp(\bar{s}(x,y_{k};\theta))/Z(x;\theta)} = \frac{\exp(\bar{s}(x,y_{0};\theta))}{\sum_{k} \exp(\bar{s}(x,y_{k};\theta))}
 $$
 
-So we never need to compute it, estimate it, or assume that it is constant!
+All of the samples are scored with the same $$x$$, so they all have the same normalizing constant and it cancels! This means we don't need to compute it, we don't need to estimate it and we don't need to assume it's the same for every $$x$$.
 
-## Why this estimates a density ratio
+## Why does this estimate a density ratio?
 
-Let's find the best possible classifier. Put the real sample in a random position in the line-up. Given $$x$$ and all of the candidates, Bayes' rule tells us the probability that the one in position $$i$$ is real:
+I said in the last blog post that I'd show this mathematically, so let's do it! What we'll do is work out what the best possible classifier looks like.
+
+Let's say the real sample is equally likely to be in any of the $$K+1$$ positions. Then, using Bayes' rule, the probability that the sample in position $$i$$ is the real one is:
 
 $$
 \begin{aligned}
@@ -70,37 +74,46 @@ P(i \mid x, y_{0}, \dots, y_{K}) &= \frac{p_{d}(y_{i} \mid x) \prod_{j \neq i} p
 \end{aligned}
 $$
 
-The second line comes from dividing the top and bottom by $$\prod_{j} p_{n}(y_{j})$$. Cross-entropy is optimised when the model's probabilities match the true ones, so at the optimum
+Where to get the second line we just divide the top and bottom by $$\prod_{j} p_{n}(y_{j})$$. The cross entropy is optimized when the probabilities from our classifier match the true ones, so <span style="color:green;">assuming our model is able to match them</span>, at the optimum we have:
 
 $$
 \exp(\bar{s}(x,y;\theta^{*})) = c(x)\,\frac{p_{d}(y \mid x)}{p_{n}(y)}
 $$
 
-for some function $$c(x)$$ that we can't determine. The classifier has had to learn the density ratio between data and noise, up to a factor that depends only on $$x$$. Multiplying by $$p_{n}(y)$$ and normalising over $$y$$ removes that factor and gives us back $$p_{d}(y \mid x)$$.
+Where $$c(x)$$ is some function that we can't determine. So our classifier has to learn the density ratio between the data and the noise, up to a factor that only depends on $$x$$! If we then multiply by $$p_{n}(y)$$ and normalize over $$y$$ this factor disappears and we get back $$p_{d}(y \mid x)$$.
 
-The same argument works for binary NCE, where the best classifier has $$G = \log p_{d} - \log p_{n}$$ exactly, with no free factor. This is why binary NCE needs the normalising constant to be right and ranking NCE doesn't.
+We can use the same argument for Binary NCE. In that case the best classifier has $$G(u) = \log p_{d}(u) - \log p_{n}(u)$$ exactly, there's no $$c(x)$$ to play with. This is why Binary NCE needs the normalizing constant to be right and Ranking NCE doesn't.
 
-## Theoretical properties
+## Theoretical Properties
 
-These are the main results from Ma and Collins, stated informally. Throughout, <span style="color:green;">$$p_{n}(y)$$ is non-zero for every $$y$$, $$x$$ and $$y$$ take finitely many values, and there is a $$\theta^{*}$$ for which the model is correct</span>. They also need some regularity conditions, which are in the paper.
+We now introduce some theoretical properties of Ranking NCE. Like last time they are similar to those we find for MLE. I'm going to state them informally, the full versions and the proofs can be found in the paper by [Ma and Collins](https://arxiv.org/abs/1809.01812) (along with a few regularity conditions that I'm leaving out here).
 
-#### Theorem 2.1 - Consistency
-For any fixed $$K \geq 1$$, the ranking estimate converges to the true conditional distribution as the amount of data grows. Binary NCE does too, but only if we also assume <span style="color:green;">$$Z(x;\theta^{*})$$ doesn't depend on $$x$$</span>.
+#### Assumption 2.1 <a id="A2.1"></a>
+<span style="color:green;">$$p_{n}(y)$$ is non-zero for every $$y$$, and $$x$$ and $$y$$ can only take a finite number of values.</span>
+
+#### Assumption 2.2 <a id="A2.2"></a>
+<span style="color:green;">There is a $$\theta^{*}$$ such that $$p_{d}(y \mid x) = p_{m}(y \mid x;\theta^{*})$$.</span>
+
+#### Assumption 2.3 <a id="A2.3"></a>
+<span style="color:green;">$$Z(x;\theta^{*})$$ is the same for every $$x$$.</span>
+
+#### Theorem 2.1 - Consistency <a id="T2.1"></a>
+If [Assumption 2.1](#A2.1) and [Assumption 2.2](#A2.2) hold then, for any $$K \geq 1$$, the Ranking NCE estimate converges to the true conditional distribution as our sample size increases. For this to be true of Binary NCE we need [Assumption 2.3](#A2.3) as well.
 
 #### Discussion of Theorem 2.1:
-One noise sample per data point is enough for consistency. This is different from thinking of the noise samples as a rough approximation of $$Z(x;\theta)$$, where you would expect to need $$K \rightarrow \infty$$.
+This theorem tells us that we only need one noise sample for each observed sample to get a consistent estimate! This might be surprising if you were thinking of the noise samples as a way to approximate $$Z(x;\theta)$$, as then you'd expect to need $$K \rightarrow \infty$$. [Assumption 2.1](#A2.1) is pretty easily fulfilled, for example by a uniform distribution over all the words in our vocabulary. [Assumption 2.3](#A2.3) is the self-normalising assumption from before, and we've seen that it isn't so easy to fulfill.
 
-#### Theorem 2.2 - Asymptotic efficiency
-As $$K \rightarrow \infty$$, the asymptotic mean squared error of the ranking estimate approaches that of the MLE.
+#### Theorem 2.2 - Asymptotic efficiency <a id="T2.2"></a>
+As $$K \rightarrow \infty$$, the asymptotic mean squared error of the Ranking NCE estimate approaches that of the MLE.
 
 #### Discussion of Theorem 2.2:
-More noise samples buy accuracy, and in the limit we lose nothing compared to the MLE. In practice $$K$$ is a trade-off between accuracy and compute.
+This theorem says that the more noise samples we use the closer we get to the MLE, which you may remember achieves the Cramer-Rao lower bound. In practice we have to choose $$K$$ by trading off how accurate we want our estimate to be against how much compute we have.
 
-## A tiny example where binary NCE fails
+## An example where Binary NCE goes wrong
 
-This one is also from the paper. Let $$x$$ and $$y$$ each take two values, with both values of $$x$$ equally likely. The model has two parameters: the score is $$\log \theta_{1}$$ for the pair $$(x_{1}, y_{1})$$ and $$\log \theta_{2}$$ for the other three pairs. The truth is $$\theta^{*} = (1, 3)$$ and the noise is uniform.
+Let's look at a small example, which is also from the paper. Let $$x$$ and $$y$$ each take one of two values, with both values of $$x$$ equally likely. Our model has two parameters: the score is $$\log \theta_{1}$$ for the pair $$(x_{1}, y_{1})$$ and $$\log \theta_{2}$$ for the other three pairs. The true parameters are $$\theta^{*} = (1, 3)$$ and we use uniform noise.
 
-The normalising constants are $$Z(x_{1}) = 1 + 3 = 4$$ and $$Z(x_{2}) = 3 + 3 = 6$$. They differ, so the self-normalising assumption fails. With unlimited data, here is what each method believes about $$p(y_{1} \mid x_{1}) / p(y_{2} \mid x_{1})$$:
+Our normalizing constants are then $$Z(x_{1}) = 1 + 3 = 4$$ and $$Z(x_{2}) = 3 + 3 = 6$$. These are different, so [Assumption 2.3](#A2.3) doesn't hold! Here is what each method would tell us $$p(y_{1} \mid x_{1}) / p(y_{2} \mid x_{1})$$ is if we had unlimited data:
 
 | Method | Estimated ratio |
 |---|---|
@@ -108,10 +121,12 @@ The normalising constants are $$Z(x_{1}) = 1 + 3 = 4$$ and $$Z(x_{2}) = 3 + 3 = 
 | Ranking NCE | 1/3 |
 | Binary NCE | 3/7 |
 
-Binary NCE gets the wrong answer however much data or noise we give it.
+So Binary NCE gets the wrong answer, and giving it more data or more noise samples won't fix it.
 
-## So should we always use ranking NCE?
+## A quick 🌯-up
 
-Not necessarily. If your model is flexible enough to normalise itself, binary NCE is a perfectly good choice: in the paper's language modelling experiments, binary NCE beat ranking NCE in most settings before any regularisation was added. Ranking NCE also only gives you the ratio up to $$c(x)$$, so if you need the actual value of the density you still have to normalise at the end.
+Wrapping up, we can use Ranking NCE to estimate a conditional model without computing any normalizing constants and without the self-normalising assumption. It also has similar statistical properties to the MLE! So this is why Ranking NCE is great!
 
-And neither version helps with the hardest part, which is finding a good noise distribution. We'll come back to that in the [final post]({{ '/MultinomialNCE' | relative_url }}), where we let go of having just one!
+Why is it not so great? It only gives us the density ratio up to $$c(x)$$, so if we need the actual value of the density we still have to normalize at the end. It also isn't always better than Binary NCE. If your model is flexible enough to self-normalise then Binary NCE is a perfectly good choice, and in the language modelling experiments in the paper it actually beat Ranking NCE in most settings before any regularisation was added.
+
+And finding a good noise distribution is still hard! In the [final blog post]({{ '/MultinomialNCE' | relative_url }}) we'll look at InfoNCE, which gets its noise from the data itself, and at Multinomial NCE, which lets us use lots of distributions instead of just one.
