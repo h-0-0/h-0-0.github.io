@@ -1,7 +1,7 @@
 // The sound of chaos mode (chaos.js), all made on the spot: no recordings. A low drone
 // goes through a wavefolder, which bends a plain wave back on itself until it growls.
 // Around it: slow thumps, wind, a wailing voice, then a tone that seems to rise for ever,
-// and the elves' singing. It starts close to silence. A limiter keeps the top in check.
+// and the angels' singing. It starts close to silence. A limiter keeps the top in check.
 window.hum = (ctx) => {
   const ROOT = 36.71, SCALE = [0, 1, 4, 5, 7, 8, 11]; // a low D, and an old scale with two wide steps in it
   const note = (n, base = ROOT * 8) => base * 2 ** (Math.floor(n / 7) + SCALE[((n % 7) + 7) % 7] / 12);
@@ -34,7 +34,7 @@ window.hum = (ctx) => {
   // Wind over sand.
   const wind = node('Gain', { gain: 0 }, all, room), gust = node('BiquadFilter', { type: 'bandpass', frequency: 500, Q: 1.6 }, wind), sand = node('BufferSource', { buffer: hiss, loop: true }, gust); sand.start();
 
-  // Two voices, each a buzzing reed shaped into vowels: one wails, one is the elves.
+  // Two voices, each a buzzing reed shaped into vowels: one wails, one is the angels.
   const VOWELS = { ah: [780, 1250, 2800], oh: [430, 820, 2700], ee: [300, 2250, 3000], oo: [330, 640, 2400], eh: [560, 1750, 2600] };
   const voice = (to, wetness) => {
     const out = node('Gain', { gain: 0 }, node('Gain', { gain: 1 - wetness }, to), node('Gain', { gain: wetness }, room)), shape = [1, .6, .3].map((gain, i) => node('BiquadFilter', { type: 'bandpass', frequency: VOWELS.ah[i], Q: 7 }, node('Gain', { gain: gain * 3 }, out)));
@@ -68,15 +68,15 @@ window.hum = (ctx) => {
   let before = ctx.currentTime, beat = before + 3, phrase = before + 12, quick = before, step = 7, climb = 0, tone = before, riff = before, shift = 1, hush = 0, opened = false, heard = 0, last = 0;
   return {
     boom,
-    // The elves: a run of sung syllables for as long as the words take to arrive.
+    // The angels: a run of sung syllables for as long as the words take to arrive.
     speak(seconds, who = 0) {
       const from = ctx.currentTime + .03, base = [7, 11, 14, 9, 16, 12][who % 6]; elf.out.gain.cancelScheduledValues(from); elf.wobble.gain.value = 25;
       for (let t = from; t < from + seconds;) { const long = pick([.07, .09, .09, .13, .2]); elf.sing(note(base + Math.round(Math.random() * 6 - 3)), t, .018); elf.say(pick(Object.keys(VOWELS)), t, .02); elf.out.gain.setTargetAtTime(1.3, t, .008); elf.out.gain.setTargetAtTime(.04, t + long * .7, .02); t += long; }
       elf.sing(note(base + pick([-3, 0, 4])), from + seconds, .2); elf.out.gain.setTargetAtTime(1.1, from + seconds, .03); elf.out.gain.setTargetAtTime(0, from + seconds + .3, .25);
     },
     // Called all the time with how far each stage has got, 0 to 1.
-    play({ heat, over, melt, hole, elves, rush }) {
-      const now = ctx.currentTime, dt = Math.min(.5, now - before); if (now - last < .04) { return; } before = last = now; const slow = 1 - .3 * melt * (1 - hole), wild = Math.max(over, hole * .5 + elves * .5);
+    play({ heat, over, melt, hole, angels, rush }) {
+      const now = ctx.currentTime, dt = Math.min(.5, now - before); if (now - last < .04) { return; } before = last = now; const slow = 1 - .3 * melt * (1 - hole), wild = Math.max(over, hole * .5 + angels * .5);
       if (hole > 0 && !opened) { opened = true; hush = now + .9; boom(1.5, now + .95); boom(1.2, now + 1.3); } // a breath, then in
       if (!hole) opened = false;
       ease(volume.gain, now < hush ? .06 : 10 ** ((-26 + 20 * heat ** .8 + 3 * wild) / 20), now < hush ? .06 : .25);
@@ -98,7 +98,7 @@ window.hum = (ctx) => {
       climb = (climb + dt * (.04 + .1 * wild + .12 * rush)) % 1; const steep = Math.max(hole, Math.max(0, heat - .7) * 1.6); ease(rise.gain, .3 * steep, .4);
       stairs.forEach((s, i) => { const at = i + climb, f = 32 * 2 ** at; if (climb < heard) s.o.frequency.setValueAtTime(f, now); else ease(s.o.frequency, f, .05); s.g.gain.setTargetAtTime(Math.sin(Math.PI * at / 8) ** 2, now, climb < heard ? .001 : .05); }); heard = climb;
       ease(ring.gain, .035 * Math.max(0, melt - .5) * 2 * (1 - hole), .6);
-      const busy = Math.max(0, melt - .4) * .5 + hole * .4 + elves * .5; quick = Math.max(quick, now); if (busy > .05 && now > hush) while (quick < now + .12) { step = Math.min(27, Math.max(4, step + pick([-2, -1, 1, 1, 2, 5, -5]))); pluck(note(step), quick, .08 + .24 * busy, 1 + 3 * busy * Math.random()); quick += .5 / (1 + 5 * busy) * pick([.5, 1, 1, 1.5]); }
+      const busy = Math.max(0, melt - .4) * .5 + hole * .4 + angels * .5; quick = Math.max(quick, now); if (busy > .05 && now > hush) while (quick < now + .12) { step = Math.min(27, Math.max(4, step + pick([-2, -1, 1, 1, 2, 5, -5]))); pluck(note(step), quick, .08 + .24 * busy, 1 + 3 * busy * Math.random()); quick += .5 / (1 + 5 * busy) * pick([.5, 1, 1, 1.5]); }
       ease(delay.delayTime, .21 + .09 * melt * Math.sin(now * .4), .3);
     },
     // Privacy restored: it all closes over.

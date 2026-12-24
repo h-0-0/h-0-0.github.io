@@ -74,10 +74,22 @@
 <footer>
   <p>jd18380(at)bristol.ac.uk</p>
   <p>{% if site.scholar %}<a href="{{ site.scholar }}">Google Scholar</a> {% endif %}<a href="https://github.com/h-0-0">GitHub</a> <a href="{{ '/feed.xml' | relative_url }}">RSS</a></p>
-  <div><button id="still" type="button" hidden>Hold the page still</button><button id="blow" type="button" data-src="{{ '/assets/js/chaos.js' | relative_url }}" hidden>Blow the privacy budget</button></div>
+  <div><button id="still" type="button" hidden>Hold the page still</button><button id="blow" type="button" data-src="{{ '/assets/js/chaos.js' | relative_url }}" hidden>Blow the privacy budget</button><button id="forget" type="button" hidden>Forget my visits</button></div>
 </footer>
 <script src="{{ '/assets/js/living.js' | relative_url }}" defer></script>
 <script>
+// A note of someone's visits, only for those who said yes to being remembered (chaos mode asks). It stays in their browser, and the footer button deletes it.
+window.known = (() => {
+  const button = document.getElementById('forget'), page = {{ page.title | default: 'Home' | jsonify }}; let since = 0;
+  const read = () => { try { return JSON.parse(localStorage.getItem('known')); } catch { return null; } }, keep = (k) => { try { localStorage.setItem('known', JSON.stringify(k)); } catch {} };
+  const meet = (yes) => {
+    const now = Date.now(), k = read() || (yes && { first: now, last: now, visits: 1, pages: {}, seconds: 0 }); if (!k) return;
+    if (now - k.last > 18e5) { k.visits++; k.before = k.last; } k.last = now; k.pages[page] = (k.pages[page] || 0) + 1; keep(k); button.hidden = false;
+  };
+  const forget = () => { try { localStorage.removeItem('known'); } catch {} button.hidden = true; };
+  button.onclick = forget; meet(); addEventListener('pagehide', () => { const k = read(); if (!k) return; const at = performance.now() / 1000; k.last = Date.now(); k.seconds += Math.round(at - since); since = at; keep(k); });
+  return { read, meet, forget };
+})();
 // Just for fun. The footer button, or typing "pwned", fetches chaos.js and lets it loose.
 (() => {
   const button = document.getElementById('blow'), calm = matchMedia('(prefers-reduced-motion:reduce)');

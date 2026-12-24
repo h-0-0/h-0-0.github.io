@@ -3,14 +3,15 @@
 // each other and leak letters, gravity arrives and then stops making sense, words break
 // up, and once the budget is gone it keeps building. Then it all melts, and what
 // happens after that is in tunnel.js. Clicking costs budget too. The sound is in sound.js,
-// and you.js reads out what the page can tell about the visitor, which goes nowhere.
+// and you.js reads out what the page can tell about the visitor, which goes nowhere
+// unless they tick a box that says so.
 // The page itself is never changed: this moves copies of the words on a layer on top,
 // hides the originals with a highlight, and takes it all away again afterwards.
 // Fetched only when someone asks for it.
 (() => {
 const HEX = '0123456789ABCDEF', RED = '#ff6b7d', DECADE = 18; // seconds for epsilon to grow tenfold
-const SMEAR = 1.95 * DECADE, MELT = 3 * DECADE, TUNNEL = MELT + 32, ELVES = TUNNEL + 24; // seconds until each begins
-const SAYINGS = ['we remember you', 'you were in the training set', 'nothing was ever deleted', 'ε is just a number', 'we kept your gradients', 'look what we reconstructed', 'the noise was not enough', 'welcome back'];
+const SMEAR = 1.95 * DECADE, MELT = 3 * DECADE, TUNNEL = MELT + 32, ANGELS = TUNNEL + 24; // seconds until each begins
+const SAYINGS = ['do not be afraid', 'you were in the training set', 'nothing was ever deleted', 'ε is just a number', 'we kept your gradients', 'look what we reconstructed', 'the noise was not enough', 'we can see you from here'];
 const here = document.currentScript.src;
 const root = document.documentElement, pick = (list) => list[Math.floor(Math.random() * list.length)], spread = (n) => (Math.random() - .5) * 2 * n;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -40,13 +41,23 @@ const css = `
 .file{position:fixed;z-index:21;left:1.2rem;bottom:1.2rem;width:min(27rem,calc(100vw - 2.4rem));background:rgba(5,15,58,.9);color:#fff;box-shadow:0 0 0 2px #fff;padding:.8rem 1rem;pointer-events:none;line-height:1.35}
 .budget.low+.file{bottom:auto;top:1.2rem}
 .file>:first-child{font-weight:600}
-.file>:last-child{font-size:.9375rem;color:#cbd8ff;margin-top:.5rem}
+.file>:nth-child(3){font-size:.9375rem;color:#cbd8ff;margin-top:.5rem}
+.file button,.offer button{font:inherit;font-weight:600;border:0;cursor:pointer;padding:.55rem 1rem;background:#fff;color:#050f3a}
+.file button{pointer-events:auto;margin-top:.6rem;padding:.35rem .8rem}
+.offer{position:fixed;z-index:22;left:1.2rem;bottom:1.2rem;width:min(27rem,calc(100vw - 1.2rem));max-height:calc(100vh - 10rem);overflow:auto;background:#050f3a;color:#fff;box-shadow:0 0 0 2px #fff;padding:.9rem 1rem 0;line-height:1.35}
+.budget.low~.offer{bottom:auto;top:1.2rem}
+.offer h2{font-size:1.375rem;margin:0;color:#fff}
+.offer p{margin:.3rem 0 .5rem;color:#cbd8ff}
+.offer label{display:grid;grid-template-columns:1.4rem 1fr;gap:0 .7rem;padding:.35rem 0;cursor:pointer}
+.offer input{width:1.25rem;height:1.25rem;margin:.15rem 0 0;accent-color:#9dc0ff}
+.offer label span{color:#cbd8ff;font-size:.9375rem;grid-column:2}
+.offer div{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;position:sticky;bottom:0;background:#050f3a;padding:.7rem 0 1rem}
 .facts-list{margin-top:.4rem;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;max-height:calc(100vh - 20rem)}
 .facts-list>div{display:grid;grid-template-columns:10.5rem 1fr;gap:.8rem;flex:none;padding:.12rem 0}
 .facts-list.long{-webkit-mask:linear-gradient(#0000,#000 2.4rem);mask:linear-gradient(#0000,#000 2.4rem)}
 .facts-list b{font-weight:400;color:#9dc0ff}
 .facts-list span{overflow-wrap:anywhere}
-@media(max-width:699px){.file{left:.6rem;bottom:.6rem;width:calc(100vw - 1.2rem);font-size:.9375rem}.facts-list{max-height:8.6rem}.facts-list>div{grid-template-columns:8.5rem 1fr}.file>:last-child{font-size:.875rem}}`;
+@media(max-width:699px){.file{left:.6rem;bottom:.6rem;width:calc(100vw - 1.2rem);font-size:.9375rem}.facts-list{max-height:8.6rem}.facts-list>div{grid-template-columns:8.5rem 1fr}.file>:nth-child(3){font-size:.875rem}.offer{left:.6rem;bottom:.6rem}}`;
 
 // Copies of what is on the page: single letters of the title, words, equations, pictures.
 function gather(limit) {
@@ -139,8 +150,34 @@ window.chaos = () => {
   mute.addEventListener('click', () => { quiet = !quiet; try { localStorage.setItem('quiet', quiet ? '1' : '0'); } catch {} hear(); });
   // What this page can tell about whoever is looking at it, one line at a time.
   const file = document.createElement('div'); file.className = 'file'; file.hidden = true; file.setAttribute('role', 'group'); file.setAttribute('aria-label', 'What this page can tell about you');
-  file.innerHTML = '<div>What this page can tell about you</div><div class="facts-list"></div><div>Your browser told it all of this. None of it has been sent or saved.</div>';
-  let them = null, shown = [], due = 5, fresh = 0; fetched('you', () => { them = window.you(); });
+  file.innerHTML = '<div>What this page can tell about you</div><div class="facts-list"></div><div></div><button type="button">Let it see more</button>';
+  const note = () => { // has to stay true, whatever has been agreed to
+    const kept = !!window.known?.read(), sent = given.has('address');
+    file.children[2].textContent = (sent ? 'GeoJS was asked about your internet address, as you agreed. Nothing else has been sent' : 'Your browser told it all of this. None of it has been sent') + (kept ? '. The note of your visits stays in this browser until you press “Forget my visits”, at the foot of the page.' : sent ? ', and none of it has been saved.' : ' or saved.');
+  };
+  // Asking properly: nothing ticked beforehand, no as easy as yes, and each line says where things go.
+  let offer = null, offered = false, showing = 0;
+  const refuse = () => { offer?.remove(); offer = null; restore.focus({ preventScroll: true }); };
+  const given = new Set(), choices = () => [
+    ['remember', 'Remember me', 'Keeps a note of your visits in this browser. It is never sent, and you can delete it any time.'],
+    ['place', 'Where I am', 'Your browser will ask you first. The answer stays on this device.'],
+    ['face', 'My face', 'Your browser will ask you first. The picture stays on this device, and the camera stops when you leave.'],
+    ['address', 'My internet address', 'Asks GeoJS, an outside service, which will see your address and the name of this site.'],
+  ].filter(([k]) => !given.has(k) && !(k === 'remember' && window.known?.read()));
+  const propose = (byHand) => {
+    if (offer || !them) return; offered = true; if (!choices().length) return; offer = document.createElement('form'); offer.className = 'offer'; offer.setAttribute('role', 'dialog'); offer.setAttribute('aria-labelledby', 'offer-title');
+    offer.innerHTML = '<h2 id="offer-title">May we have a cookie?</h2><p>This site doesn\'t use them. But say yes to any of these and see how much more a page finds out.</p>' + choices().map(([k, title, says]) => `<label><input type="checkbox" name="${k}"><b>${title}</b><span>${says}</span></label>`).join('') + '<div><button type="submit">Share what I ticked</button><button type="button">No thanks</button></div>';
+    offer.lastChild.lastChild.addEventListener('click', refuse);
+    offer.addEventListener('submit', async (e) => {
+      e.preventDefault(); const said = [...offer.querySelectorAll('input:checked')].map((i) => i.name); refuse(); if (!said.length) return;
+      if (hole) { shown.forEach((f) => f.row?.parentNode.remove()); file.firstChild.textContent = 'What you just let it see'; showing = age + 1e9; }
+      for (const k of said) given.add(k); file.lastChild.hidden = choices().length === 0;
+      await Promise.all(said.map(async (k) => { const fresh = await them.ask[k](); if (running && !healing) { fresh.forEach(tell); note(); if (hole) { showing = age + 40; file.hidden = false; turn = 1; speaker = -1; } } }));
+    });
+    document.body.append(offer); if (byHand) offer.querySelector('input,button').focus({ preventScroll: true });
+  };
+  file.lastChild.addEventListener('click', () => propose(true));
+  let them = null, shown = [], due = 5, fresh = 0; fetched('you', () => { them = window.you(); note(); });
   document.body.append(layer, meter, file); parts.forEach((p) => { p.inert = true; }); root.classList.add('chaos'); restore.focus({ preventScroll: true });
 
   // Walls, and the meter, which things can land on.
@@ -197,15 +234,15 @@ window.chaos = () => {
   let held = null, hand = { x: 0, y: 0 };
   layer.addEventListener('pointerdown', (e) => {
     hand = { x: e.clientX, y: e.clientY }; age += .8; rush = 1;
-    if (hole > .5) { burst(hand.x, hand.y, 16, 420); const i = elves.findIndex((o) => o.awake > .5 && Math.hypot(o.px - hand.x, o.py - hand.y) < o.size * least() * .8); if (i >= 0) { elves[i].hop = 1; speak(i); } return; }
+    if (hole > .5) { burst(hand.x, hand.y, 16, 420); const i = angels.findIndex((o) => o.awake > .5 && Math.hypot(o.px - hand.x, o.py - hand.y) < o.size * least() * .8); if (i >= 0) { angels[i].hop = 1; speak(i); } return; }
     const el = e.target.closest('.loose>span'), b = bodies.find((o) => o.el === el) || bodies.find((o) => !o.awake && o.inside && Math.abs(o.x - hand.x) < o.hw + 4 && Math.abs(o.y - hand.y) < o.hh + 6);
     if (b) { free(b); b.inside = true; held = b; layer.setPointerCapture(e.pointerId); } else blast(e.clientX, e.clientY, 260 + 900 * upto(.3, 300));
   });
   layer.addEventListener('pointermove', (e) => { hand = { x: e.clientX, y: e.clientY }; });
   for (const k of ['pointerup', 'pointercancel']) layer.addEventListener(k, () => { held = null; });
   const stay = (e) => e.preventDefault(); layer.addEventListener('wheel', stay, { passive: false }); layer.addEventListener('touchmove', stay, { passive: false });
-  let typed = ''; // typing "elves" is a short cut
-  const keys = (e) => { typed = (typed + e.key).slice(-5).toLowerCase(); if (typed === 'elves' && trip) age = Math.max(age, ELVES - 5); if (e.key === 'Escape') heal(); else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) e.preventDefault(); };
+  let typed = ''; // typing "angels" (or "elves") is a short cut
+  const keys = (e) => { if ('123'.includes(e.key) && hole && !offer?.contains(e.target)) { chosen = true; become(e.key - 1); } typed = (typed + e.key).slice(-6).toLowerCase(); if (/elves$|^angels$/.test(typed) && trip) age = Math.max(age, ANGELS - 5); if (e.key === 'Escape') offer ? refuse() : heal(); else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key) && !offer?.contains(e.target)) e.preventDefault(); };
   const fit = () => { W = innerWidth; H = innerHeight; resized = true; sheet(); build(); if (soft) trip?.fit(); for (const b of bodies) { free(b); b.x = clamp(b.x, 0, W); b.y = clamp(b.y, 0, H); } };
   addEventListener('keydown', keys); addEventListener('resize', fit); addEventListener('pagehide', done); document.addEventListener('visibilitychange', hear);
 
@@ -276,15 +313,21 @@ window.chaos = () => {
       b.x += (x - b.x) * near; b.y += (y - b.y) * near; b.k += (k - b.k) * near; b.a += (Math.sin(a * 2 + b.way) * .5 - b.a) * near;
     }
   };
-  // The elves: one in the middle, five around it. Places are measured from the centre, upwards, in units of the shorter side.
-  const least = () => Math.min(W, H), elves = Array.from({ length: 6 }, () => ({ x: 0, y: 0, size: .1, lean: 0, awake: 0, hop: 0, px: 0, py: 0 }));
+  // The angels: a great one in the middle, four around it. Places are measured from the centre, upwards, in units of the shorter side.
+  const least = () => Math.min(W, H), angels = Array.from({ length: 6 }, () => ({ x: 0, y: 0, size: .1, lean: 0, awake: 0, hop: 0, px: 0, py: 0 }));
+  // They have three forms (an eye, a face with wings, a face with faces round it) and fold up to change
+  // from one to the next. 1, 2 and 3 choose one and keep it. The eye stays while it has a visitor to look at.
+  let form = 0, coming = 0, changed = -9, chosen = false, close = 0;
+  const become = (k) => { if (k !== coming) { coming = k; changed = age; } };
   const assemble = (dt) => {
-    const m = least(), wide = W / m, tall = H / m;
-    elves.forEach((e, i) => {
-      e.awake = clamp((age - ELVES - i * 2.2) / 3.5, 0, 1); e.hop = Math.max(0, e.hop - dt * 1.4);
-      const pop = .35 + .65 * Math.sin(e.awake * 1.5708), r = i * 1.2566 + .5 + Math.sin(age * .11) * .6 + age * .05, a = r - .1 * Math.sin(2 * r) * Math.sign(wide - tall), up = Math.sin(e.hop * 3.14) * .09;
-      e.size = Math.max(.001, (i ? .17 + .03 * Math.min(1, wide * tall - 1) : .3) * (1 + .06 * Math.sin(age * .8 + i * 2)) * pop);
-      e.x = i ? Math.cos(a) * (wide * .5 - .19) : .02 * Math.sin(age * .5); e.y = (i ? Math.sin(a) * (tall * .5 - .2 - 65 / m) - 65 / m : -65 / m + .02 * Math.sin(age * .7)) + up;
+    const m = least(), wide = W / m, tall = H / m, since_ = age - changed, fold = since_ < 1.1 ? 1 - since_ / 1.1 : clamp((since_ - 1.1) / 1.4, 0, 1);
+    close += ((them?.mirror && !form ? 1 : 0) - close) * Math.min(1, dt);
+    if (since_ > 1.1) form = coming; if (them?.mirror && !chosen) become(0); else if (!chosen && since_ > 17 && age > ANGELS + 27) become((coming + 1) % 3);
+    angels.forEach((e, i) => {
+      e.awake = i > 4 || age < ANGELS + i * 2.6 ? 0 : Math.max(.01, clamp((age - ANGELS - i * 2.6) / 5, 0, 1) * fold); e.hop = Math.max(0, e.hop - dt * 1.4);
+      const pop = .35 + .65 * Math.sin(e.awake * 1.5708), r = i * 1.5708 + .78 + Math.sin(age * .11) * .6 + age * .05, a = r - .1 * Math.sin(2 * r) * Math.sign(wide - tall), up = Math.sin(e.hop * 3.14) * .09;
+      e.size = Math.max(.001, (i ? .155 + .03 * Math.min(1, wide * tall - 1) : .36 + .12 * close) * (1 + .06 * Math.sin(age * .8 + i * 2)) * pop);
+      e.x = i ? Math.cos(a) * (wide * .5 - .2) : .02 * Math.sin(age * .5); e.y = (i ? Math.sin(a) * (tall * .5 - .2 - 65 / m) - 65 / m : -65 / m + .02 * Math.sin(age * .7)) + up;
       e.lean = .16 * Math.sin(age * .9 + i * 1.7) + e.hop * Math.sin(age * 9) * .15; e.px = W / 2 + e.x * m; e.py = H / 2 - e.y * m;
     });
   };
@@ -293,9 +336,9 @@ window.chaos = () => {
     speaker = i; saying = known.length ? pick(known) : SAYINGS[turn % 3 ? turn % SAYINGS.length : old]; told = [...told, saying].slice(-9); turn++; since = age; if (melt) tune?.speak(.5 + saying.length / 17, i);
   };
   const talk = () => {
-    if (elves[0].awake < 1) return;
-    if (speaker < 0 || age - since > 5.2) speak(turn % 6);
-    const e = elves[speaker], n = Math.floor((age - since) * 17), left = 5.2 - age + since; if (e.awake < 1) return;
+    if (angels[0].awake < 1) return;
+    if (speaker < 0 || age - since > 5.2) speak(turn % 5);
+    const e = angels[speaker], n = Math.floor((age - since) * 17), left = 5.2 - age + since; if (e.awake < 1) return;
     const size = W < 700 ? 22 : 32, widest = Math.min(W - 40, 620), lines = [[]]; ink.font = `600 ${size}px ${getComputedStyle(document.body).fontFamily}`; ink.textAlign = 'center';
     for (const word of saying.split(' ')) { if (lines.at(-1).length && ink.measureText([...lines.at(-1), word].join(' ')).width > widest) lines.push([]); lines.at(-1).push(word); }
     // It arrives as hex, a letter at a time, floating, and then makes sense.
@@ -308,16 +351,21 @@ window.chaos = () => {
     ink.shadowBlur = 0; ink.globalAlpha = 1;
   };
   // Another line in the file every few seconds, all of it before the tunnel, where it comes loose too.
+  const tell = (f) => {
+    if (shown.includes(f) || !f.value()) return; const row = document.createElement('div'); row.innerHTML = '<b></b><span></span>'; row.firstChild.textContent = f.label; f.row = row.lastChild; f.since = age; file.children[1].append(row); shown.push(f);
+    const list = file.children[1]; list.classList.toggle('long', list.scrollHeight > list.clientHeight + 2);
+  };
   const read = () => {
-    if (!them || (age < due && age < TUNNEL)) return;
+    if (!them || (age < due && age < TUNNEL) || (hole && given.size)) return;
     const left = them.facts.filter((f) => !shown.includes(f)), take = age < TUNNEL ? 1 : left.length; due = age + (TUNNEL - 6 - age) / Math.max(1, left.length);
-    for (const f of left) { if (!f.value()) continue; const row = document.createElement('div'); row.innerHTML = '<b></b><span></span>'; row.firstChild.textContent = f.label; f.row = row.lastChild; f.since = age; file.children[1].append(row); shown.push(f); if (take === 1) break; }
-    file.hidden = !shown.length; const list = file.children[1]; list.classList.toggle('long', list.scrollHeight > list.clientHeight + 2);
+    for (const f of left) { if (!f.value()) continue; tell(f); if (take === 1) break; }
+    if (hole < 1) file.hidden = !shown.length;
   };
   const keep = () => {
     read(); const whole = age > fresh; if (whole) fresh = age + .5;
-    if (hole < 1) for (const f of shown) { const n = (age - f.since) * 40; if (!whole && n > 60) continue; const v = f.value(), t = n < v.length + 4 ? [...v].slice(0, n).map((c, i) => c !== ' ' && i > n - 5 ? pick(HEX) : c).join('') : v; if (f.row.textContent !== t) f.row.textContent = t; }
-    if (hole) { file.style.opacity = 1 - hole; if (hole === 1) file.hidden = true; }
+    if (hole < 1 || age < showing) for (const f of shown) { const n = (age - f.since) * 40; if (!whole && n > 60) continue; const v = f.value(), t = n < v.length + 4 ? [...v].slice(0, n).map((c, i) => c !== ' ' && i > n - 5 ? pick(HEX) : c).join('') : v; if (f.row.textContent !== t) f.row.textContent = t; }
+    if (hole) { const o = Math.max(1 - hole, clamp((showing - age) / 2, 0, 1)); file.style.opacity = o; if (!o) file.hidden = true; }
+    if (!offered && age > ANGELS + 16) { propose(); if (offer) { speak(0); saying = 'may we have a cookie?'; } }
   };
   function far(dt, gap) {
     if (!trip?.ok) return;
@@ -329,7 +377,7 @@ window.chaos = () => {
     rush = Math.max(0, rush - dt * .5); flow += dt * (1 + .3 * rush);
     if (hole === 1 && !rested) { rested = true; document.dispatchEvent(new CustomEvent('wild', { detail: { wild, flood: 1, rest: true } })); } // out of sight now
     print(); assemble(dt);
-    const m = least(); try { trip.draw({ gap, soft, melt, hole, time: age, flow, elves, speaker: age - since < .6 + saying.length / 17 ? speaker : -9, eye: [clamp((hand.x - W / 2) / m * 2, -1, 1), clamp((H / 2 - hand.y) / m * 2, -1, 1)] }); } catch { trip = null; layer.classList.remove('deep'); hole = 0; }
+    const m = least(); try { trip.draw({ gap, soft, melt, hole, time: age, flow, angels, speaker: age - since < .6 + saying.length / 17 ? speaker : -9, mirror: them?.mirror, form, eye: [clamp((hand.x - W / 2) / m * 2, -1, 1), clamp((H / 2 - hand.y) / m * 2, -1, 1)] }); } catch { trip = null; layer.classList.remove('deep'); hole = 0; }
   }
   function tick(now) {
     frame = requestAnimationFrame(tick);
@@ -338,7 +386,7 @@ window.chaos = () => {
     over = gone ? clamp((age - 4 * DECADE) / 45, .01, 1) : 0; // and after that it keeps building
     value.textContent = 'ε = ' + (gone ? '∞' : spent < 1 ? spent.toFixed(2) : spent < 10 ? spent.toFixed(1) : Math.round(spent));
     meter.style.setProperty('--spent', Math.round(upto(.1, 1000) * 100) + '%');
-    const words = elves[0].awake ? 'They have read your file' : hole ? 'No way back' : gone ? 'No privacy left' : spent <= 1 ? 'Strong privacy' : spent <= 10 ? 'Reasonable privacy' : 'Weak privacy';
+    const words = angels[0].awake ? 'They have read your file' : hole ? 'No way back' : gone ? 'No privacy left' : spent <= 1 ? 'Strong privacy' : spent <= 10 ? 'Reasonable privacy' : 'Weak privacy';
     if (verdict.textContent !== words) verdict.textContent = words;
 
     // The pattern spreads over the page, then gets rougher.
@@ -371,13 +419,13 @@ window.chaos = () => {
     bits = bits.filter((p) => (p.life -= dt * 1.3) > 0);
     for (const p of bits) { p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; ink.globalAlpha = Math.min(1, p.life * 2); ink.fillStyle = p.c; if (p.t) ink.fillText(p.t, p.x, p.y); else ink.fillRect(Math.round(p.x / 4) * 4, Math.round(p.y / 4) * 4, p.size, p.size); }
     ink.globalAlpha = 1; if (hole) talk(); keep();
-    tune?.play({ heat: upto(.1, 1000), over, melt, hole, elves: elves[5].awake * .6 + elves[0].awake * .4, rush });
+    tune?.play({ heat: upto(.1, 1000), over, melt, hole, angels: angels[4].awake * .6 + angels[0].awake * .4, rush });
   }
 
   // Everything goes back to where it was, then the layer goes.
   let healing = false;
   function heal() {
-    if (healing) return; healing = true; cancelAnimationFrame(frame); ink.clearRect(0, 0, W, H); seen.disconnect(); meter.remove(); file.remove(); tune?.end(); if (hole) bodies.forEach((b) => place(b));
+    if (healing) return; healing = true; cancelAnimationFrame(frame); ink.clearRect(0, 0, W, H); seen.disconnect(); meter.remove(); file.remove(); offer?.remove(); tune?.end(); if (hole) bodies.forEach((b) => place(b));
     root.classList.add('healing'); root.classList.remove('chaos', 'lit', 'bare'); layer.offsetWidth; layer.classList.add('home'); layer.classList.remove('deep'); if (trip) trip.canvas.style.opacity = ''; layer.offsetWidth;
     for (const b of bodies) { clearTimeout(b.red); if (b.text) { b.text = [...b.was]; write(b); } b.el.style.transition = ''; b.el.style.color = b.from; b.a = Math.round(b.a / 6.2832) * 6.2832; b.k = 1; [b.x, b.y] = b.home; if (resized) b.el.style.opacity = 0; place(b); }
     let k = 1; const calm = setInterval(() => { k = Math.max(0, k - .1); document.dispatchEvent(new CustomEvent('wild', { detail: { wild: wild * k, flood: k } })); if (!k) clearInterval(calm); }, 45);
@@ -387,7 +435,7 @@ window.chaos = () => {
     if (!running) return; running = false; cancelAnimationFrame(frame);
     removeEventListener('keydown', keys); removeEventListener('resize', fit); removeEventListener('pagehide', done); document.removeEventListener('visibilitychange', hear); them?.stop();
     document.dispatchEvent(new CustomEvent('wild', { detail: { wild: 0, flood: 0 } })); window.CSS?.highlights?.delete('gone'); hidden.forEach((e) => { e.style.visibility = ''; });
-    trip?.end(); if (speakers) { window.speakers = null; setTimeout(() => speakers.close().catch(() => {}), 400); } layer.remove(); meter.remove(); file.remove(); parts.forEach((p) => { p.inert = false; }); root.classList.remove('chaos', 'healing', 'lit', 'bare');
+    trip?.end(); if (speakers) { window.speakers = null; setTimeout(() => speakers.close().catch(() => {}), 400); } layer.remove(); meter.remove(); file.remove(); offer?.remove(); parts.forEach((p) => { p.inert = false; }); root.classList.remove('chaos', 'healing', 'lit', 'bare');
     document.getElementById('blow')?.focus({ preventScroll: true });
   }
   restore.addEventListener('click', heal);
