@@ -18,8 +18,8 @@ window.you = () => {
   let battery, devices = ''; n.getBattery?.().then((b) => { battery = b; }).catch(() => {});
   n.mediaDevices?.enumerateDevices?.().then((list) => { const count = (kind, word) => { const k = list.filter((d) => d.kind === kind).length; return k ? `${k} ${word}${k > 1 ? 's' : ''}` : ''; }; devices = [count('videoinput', 'camera'), count('audioinput', 'microphone')].filter(Boolean).join(', '); }).catch(() => {});
   const chip = quietly(() => {
-    const gl = document.createElement('canvas').getContext('webgl'), more = gl.getExtension('WEBGL_debug_renderer_info'), full = gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER); gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return (full.match(/ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?([^,(]+)/)?.[1] || full).replace(/\((R|TM)\)/gi, '').replace(/ (Direct3D|OpenGL|Vulkan).*/, '').trim().slice(0, 40);
+    const gl = document.createElement('canvas').getContext('webgl'), more = gl.getExtension('WEBGL_debug_renderer_info'), full = gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER).replace(/\((R|TM)\)/gi, ''); gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return (full.match(/ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?([^,(]+)/)?.[1] || full).replace(/^Mesa /, '').replace(/ (Direct3D|OpenGL|Vulkan).*/, '').trim().slice(0, 40);
   });
   // Which of these fonts are installed: a missing one comes out as wide as the fallback.
   const fonts = quietly(() => {
