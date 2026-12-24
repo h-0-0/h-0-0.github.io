@@ -1,12 +1,16 @@
 // Just for fun: what happens when the privacy budget runs out. Epsilon climbs slowly,
 // and the page gets worse with it: letters flicker, words slip, come loose, bump into
 // each other and leak letters, gravity arrives and then stops making sense, words break
-// up, and once the budget is gone it keeps building. Clicking costs budget too.
+// up, and once the budget is gone it keeps building. Then it all melts, and what
+// happens after that is in tunnel.js. Clicking costs budget too.
 // The page itself is never changed: this moves copies of the words on a layer on top,
 // hides the originals with a highlight, and takes it all away again afterwards.
 // Fetched only when someone asks for it.
 (() => {
 const HEX = '0123456789ABCDEF', RED = '#ff6b7d', DECADE = 18; // seconds for epsilon to grow tenfold
+const MELT = 3 * DECADE, TUNNEL = MELT + 32, ELVES = TUNNEL + 24; // seconds until each begins
+const SAYINGS = ['we remember you', 'you were in the training set', 'nothing was ever deleted', 'ε is just a number', 'we kept your gradients', 'look what we reconstructed', 'the noise was not enough', 'you agreed to this', 'welcome back'];
+const here = document.currentScript.src;
 const root = document.documentElement, pick = (list) => list[Math.floor(Math.random() * list.length)], spread = (n) => (Math.random() - .5) * 2 * n;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 let running = false;
@@ -19,14 +23,17 @@ const css = `
 .chaos.bare .head canvas{opacity:0;transition:opacity 3s}
 .healing main,.healing footer,.healing .top,.healing .head h1,.healing .post-head,.healing .head canvas{transition:opacity .5s .35s}
 .loose{position:fixed;inset:0;z-index:20;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.loose.deep>span{opacity:0;pointer-events:none;transition:opacity .8s}
+.loose.home .deep{opacity:0;transition:opacity .6s}
 .loose canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .loose>span{position:absolute;left:0;top:0;white-space:pre;text-align:center;will-change:transform;cursor:grab;transition:color 1.2s}
 .loose>span[hidden]{display:none}
 .loose>span>*{margin:0!important;width:100%;height:100%}
 .loose.home>span{transition:transform .75s cubic-bezier(.3,1.25,.5,1),color .6s}
-.budget{position:fixed;z-index:21;left:50%;bottom:0;transform:translateX(-50%);display:grid;grid-template-columns:auto auto;align-items:center;gap:0 1.6rem;background:#050f3a;color:#fff;padding:.8rem 1.1rem;box-shadow:0 0 0 2px #fff;white-space:nowrap}
-.budget b{font-size:1.9rem;line-height:1.1;font-variant-numeric:tabular-nums;min-width:6.2ch}
-.budget small{grid-row:2;font-size:1rem;color:#cbd8ff}
+.budget{position:fixed;z-index:21;left:50%;top:max(.7rem,env(safe-area-inset-top));transform:translateX(-50%);display:grid;grid-template-columns:auto auto;align-items:center;gap:0 clamp(.8rem,3vw,2rem);background:linear-gradient(#ff5d73,#ff5d73) 0 100%/var(--spent,0%) 6px no-repeat #050f3a;color:#fff;padding:.7rem 1.1rem 1.05rem;box-shadow:0 0 0 2px #fff;white-space:nowrap}
+.budget.low{top:auto;bottom:.7rem}
+.budget b{font-size:clamp(2.1rem,5vw,3.2rem);line-height:1.1;font-variant-numeric:tabular-nums;min-width:5.6ch}
+.budget small{grid-row:2;font-size:1.0625rem;color:#cbd8ff}
 .budget button{grid-row:1/3;grid-column:2;font:inherit;font-weight:600;background:#fff;color:#050f3a;border:0;padding:.6rem 1rem;cursor:pointer}`;
 
 // Copies of what is on the page: single letters of the title, words, equations, pictures.
@@ -108,12 +115,18 @@ window.chaos = () => {
   const meter = document.createElement('div'); meter.className = 'budget'; meter.setAttribute('role', 'group'); meter.setAttribute('aria-label', 'Privacy budget');
   meter.innerHTML = '<b></b><small></small><button type="button">Restore privacy</button>';
   const [value, verdict, restore] = meter.children;
+  // The far end needs WebGL and loads while the page is still behaving. Without it, chaos just carries on.
+  const page = document.createElement('canvas'), pen = page.getContext('2d'), code = document.createElement('script'); let trip = null, sharp = 1;
+  const load = () => { if (running && !trip) trip = window.tunnel(page, document.querySelector('canvas.air')); if (trip) { trip.canvas.className = 'deep'; trip.canvas.style.opacity = 0; } };
+  if (window.tunnel) load(); else { code.src = here.replace('chaos.js', 'tunnel.js'); code.onload = load; document.head.append(code); }
   document.body.append(layer, meter); parts.forEach((p) => { p.inert = true; }); root.classList.add('chaos'); restore.focus({ preventScroll: true });
 
   // Walls, and the meter, which things can land on.
   const still = (x, y, hw, hh) => ({ x, y, hw, hh, a: 0, vx: 0, vy: 0, w: 0, r: Math.hypot(hw, hh), loose: false, im: 0, ii: 0, wall: true });
   let walls; const build = () => { const m = meter.getBoundingClientRect(), t = 400; walls = [still(W / 2, -t, W, t), still(W / 2, H + t, W, t), still(-t, H / 2, t, H), still(W + t, H / 2, t, H), still(m.left + m.width / 2, m.top + m.height / 2, m.width / 2 + 2, m.height / 2 + 2)]; };
   build();
+  // In a frame taller than the window one edge can be out of sight; then use the other.
+  const seen = new IntersectionObserver(([e]) => { if (e.intersectionRatio < .5) { meter.classList.toggle('low'); build(); } }, { threshold: .5 }); seen.observe(meter);
 
   const place = (b, dx = 0, dy = 0) => { b.el.style.transform = `translate(${b.x - b.W / 2 + dx}px,${b.y - b.H / 2 + dy}px) rotate(${b.a}rad) scale(${b.k})`; };
   const write = (b) => { b.el.textContent = b.text.join(''); };
@@ -161,15 +174,17 @@ window.chaos = () => {
   // Pointer: grab a word and throw it, or press empty space for a blast. Every query costs a little budget.
   let held = null, hand = { x: 0, y: 0 };
   layer.addEventListener('pointerdown', (e) => {
-    hand = { x: e.clientX, y: e.clientY }; age += .8;
+    hand = { x: e.clientX, y: e.clientY }; age += .8; rush = 1;
+    if (hole > .5) { burst(hand.x, hand.y, 16, 420); const i = elves.findIndex((o) => o.awake > .5 && Math.hypot(o.px - hand.x, o.py - hand.y) < o.size * least() * .8); if (i >= 0) { elves[i].hop = 1; speak(i); } return; }
     const el = e.target.closest('.loose>span'), b = bodies.find((o) => o.el === el) || bodies.find((o) => !o.awake && o.inside && Math.abs(o.x - hand.x) < o.hw + 4 && Math.abs(o.y - hand.y) < o.hh + 6);
     if (b) { free(b); b.inside = true; held = b; layer.setPointerCapture(e.pointerId); } else blast(e.clientX, e.clientY, 260 + 900 * upto(.3, 300));
   });
   layer.addEventListener('pointermove', (e) => { hand = { x: e.clientX, y: e.clientY }; });
   for (const k of ['pointerup', 'pointercancel']) layer.addEventListener(k, () => { held = null; });
   const stay = (e) => e.preventDefault(); layer.addEventListener('wheel', stay, { passive: false }); layer.addEventListener('touchmove', stay, { passive: false });
-  const keys = (e) => { if (e.key === 'Escape') heal(); else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) e.preventDefault(); };
-  const fit = () => { W = innerWidth; H = innerHeight; resized = true; sparks.width = W; sparks.height = H; build(); for (const b of bodies) { free(b); b.x = clamp(b.x, 0, W); b.y = clamp(b.y, 0, H); } };
+  let typed = ''; // typing "elves" is a short cut
+  const keys = (e) => { typed = (typed + e.key).slice(-5).toLowerCase(); if (typed === 'elves' && trip) age = Math.max(age, ELVES - 5); if (e.key === 'Escape') heal(); else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) e.preventDefault(); };
+  const fit = () => { W = innerWidth; H = innerHeight; resized = true; sparks.width = W; sparks.height = H; build(); if (melt) trip.fit(); for (const b of bodies) { free(b); b.x = clamp(b.x, 0, W); b.y = clamp(b.y, 0, H); } };
   addEventListener('keydown', keys); addEventListener('resize', fit); addEventListener('pagehide', done);
 
   // What the world is doing to them.
@@ -180,6 +195,7 @@ window.chaos = () => {
     clump: (b) => { const dx = W / 2 - b.x, dy = H * .42 - b.y, d = Math.hypot(dx, dy) + 80; return [dx / d * 1300, dy / d * 1300]; },
   };
   let mood = 'drift', pull = 0, change = 0, frame = 0, last = performance.now(), age = 0, spent = .1, wild = -1, next = 0, over = 0, swell = 0;
+  let melt = 0, hole = 0, rush = 0, flow = 0, moved = 0, rested = false, speaker = -1, saying = '', since = 0, turn = 0;
   // How far epsilon has got from one value to another, 0 to 1.
   function upto(from, to) { return clamp(Math.log(spent / from) / Math.log(to / from), 0, 1); }
   const often = (perSecond, dt) => Math.random() < perSecond * dt;
@@ -190,7 +206,7 @@ window.chaos = () => {
       if (!b.loose) continue;
       const [fx, fy] = moods[mood](b, t); b.vx += fx * pull * dt; b.vy += fy * pull * dt;
       if (b === held) { b.vx = clamp((hand.x - b.x) * 16, -2600, 2600); b.vy = clamp((hand.y - b.y) * 16, -2600, 2600); b.w *= .9; }
-      const slow = 1 - dt * (mood === 'drift' ? .5 : .25), fast = Math.hypot(b.vx, b.vy); b.vx *= slow; b.vy *= slow; b.w = clamp(b.w * (1 - dt * .8), -9, 9);
+      const slow = 1 - dt * (mood === 'drift' ? .5 : .25 + 5 * melt * melt), fast = Math.hypot(b.vx, b.vy); b.vx *= slow; b.vy *= slow; b.w = clamp(b.w * (1 - dt * .8), -9, 9);
       if (fast > top && b !== held) { b.vx *= top / fast; b.vy *= top / fast; }
       if (b.k !== b.grow) { const k = b.k + clamp(b.grow - b.k, -dt * 2.4, dt * 2.4), by = k / b.k; b.k = k; b.hw *= by; b.hh *= by; b.r *= by; b.im /= by * by; b.ii /= by ** 4; }
       b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
@@ -208,17 +224,82 @@ window.chaos = () => {
     }
     breaks.forEach(split);
   }
+  // The words again, as a picture that can be melted.
+  const print = () => {
+    const at = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1.4e6 / (W * H))), w = Math.round(W * at), h = Math.round(H * at);
+    if (page.width !== w || page.height !== h) { page.width = w; page.height = h; sharp = at; }
+    pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 1; pen.clearRect(0, 0, w, h); pen.textAlign = 'center';
+    for (const b of bodies) {
+      if (!b.awake) continue;
+      if (b.said === undefined) { // equations go as plain text, pictures only where the browser lets us read them back
+        const img = b.el.querySelector('img'); b.said = null; b.type = b.el.style.font;
+        if (img) { try { const test = document.createElement('canvas').getContext('2d'); test.drawImage(img, 0, 0, 1, 1); test.getImageData(0, 0, 1, 1); b.img = img; } catch {} }
+        else if (!b.text) { b.said = b.el.querySelector('.katex-html')?.textContent || ''; b.type = `italic ${b.size}px Stix,serif`; }
+        pen.font = b.type; const m = pen.measureText('H'); b.base = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+      }
+      pen.globalAlpha = 1 - hole * (1 - (b.fade ?? 1)); if (pen.globalAlpha < .02) continue;
+      const c = Math.cos(b.a) * b.k * sharp, s = Math.sin(b.a) * b.k * sharp; pen.setTransform(c, s, -s, c, b.x * sharp, b.y * sharp);
+      if (b.img) { pen.drawImage(b.img, -b.W / 2, -b.H / 2, b.W, b.H); continue; }
+      pen.font = b.type; pen.fillStyle = b.el.style.color; pen.fillText(b.text ? b.text.join('') : b.said, 0, b.base);
+    }
+  };
+  // In the tunnel nothing falls: everything flies out of the middle, past us, and round again.
+  const fly = (dt) => {
+    for (const b of bodies) {
+      free(b); b.deep ??= .1 + .9 * Math.random(); b.way ??= Math.random() * 6.283; b.deep -= dt * (.04 + .15 * b.deep) * (1 + .5 * rush);
+      const again = b.deep < .05; if (again) { b.deep = 1; b.way = Math.random() * 6.283; }
+      b.fade = Math.min(clamp((b.deep - .1) / .26, 0, 1), clamp((1 - b.deep) / .08, 0, 1)); // gone before it goes by fast enough to flicker
+      const out = Math.max(W, H) * .06 / b.deep, a = b.way + age * .12, x = W / 2 + Math.cos(a) * out, y = H / 2 + Math.sin(a) * out, k = Math.min(b.big ? 1.2 : 2.6, (b.big ? .06 : .2) / b.deep), near = again ? 1 : 1 - Math.exp(-dt * 5 * hole);
+      b.x += (x - b.x) * near; b.y += (y - b.y) * near; b.k += (k - b.k) * near; b.a += (Math.sin(a * 2 + b.way) * .5 - b.a) * near;
+    }
+  };
+  // The elves: one in the middle, five around it. Places are measured from the centre, upwards, in units of the shorter side.
+  const least = () => Math.min(W, H), elves = Array.from({ length: 6 }, () => ({ x: 0, y: 0, size: .1, lean: 0, awake: 0, hop: 0, px: 0, py: 0 }));
+  const assemble = (dt) => {
+    const m = least(), wide = W / m, tall = H / m;
+    elves.forEach((e, i) => {
+      e.awake = clamp((age - ELVES - i * 1.6) / 1.8, 0, 1); e.hop = Math.max(0, e.hop - dt * 1.4);
+      const pop = e.awake < 1 ? e.awake * (1 + .5 * Math.sin(e.awake * 3.14)) : 1, r = i * 1.2566 + .5 + Math.sin(age * .11) * .6 + age * .05, a = r - .2 * Math.sin(2 * r) * Math.sign(wide - tall), up = Math.sin(e.hop * 3.14) * .09;
+      e.size = Math.max(.001, (i ? .125 + .02 * Math.min(1, wide * tall - 1) : .2) * (1 + .06 * Math.sin(age * .8 + i * 2)) * pop);
+      e.x = i ? Math.cos(a) * (wide * .5 - .17) : .02 * Math.sin(age * .5); e.y = (i ? Math.sin(a) * (tall * .5 - .2 - 65 / m) - 65 / m : -65 / m + .02 * Math.sin(age * .7)) + up;
+      e.lean = .16 * Math.sin(age * .9 + i * 1.7) + e.hop * Math.sin(age * 9) * .15; e.px = W / 2 + e.x * m; e.py = H / 2 - e.y * m;
+    });
+  };
+  const speak = (i) => { speaker = i; saying = SAYINGS[turn++ % SAYINGS.length]; since = age; };
+  const talk = () => {
+    if (elves[0].awake < 1) return;
+    if (speaker < 0 || age - since > 5.2) speak(turn % 6);
+    const e = elves[speaker], n = Math.floor((age - since) * 17); if (e.awake < 1 || age - since > 4.4) return;
+    const text = [...saying].slice(0, n).map((c, i) => c !== ' ' && i > n - 6 && n < saying.length + 6 ? pick(HEX) : c).join(''), size = W < 700 ? 19 : 25; // arrives as hex, then makes sense
+    ink.font = `600 ${size}px ${getComputedStyle(document.body).fontFamily}`; ink.textAlign = 'left';
+    const w = ink.measureText(saying).width + size * 1.6, h = size * 2, under = !speaker || e.py - e.size * least() * 1.25 - h < 130, x = clamp(e.px - w / 2, 10, W - w - 10), y = clamp(under ? e.py + e.size * least() * 1.1 : e.py - e.size * least() * 1.25 - h, 10, H - h - 10);
+    ink.fillStyle = '#fff'; ink.fillRect(x - 3, y - 3, w + 6, h + 6); ink.fillRect(clamp(e.px, x + 12, x + w - 12) - 6, under ? y - 12 : y + h, 12, 12); ink.fillStyle = '#050f3a'; ink.fillRect(x, y, w, h);
+    ink.fillStyle = '#fff'; ink.fillText(text, x + size * .8, y + size * 1.33);
+  };
+  function far(dt, gap) {
+    if (!trip?.ok) return;
+    const toward = (v, to, pace) => v + clamp(to - v, -pace * dt, pace * dt);
+    melt = toward(melt, clamp((age - MELT) / 26, 0, 1), .4); hole = toward(hole, clamp((age - TUNNEL) / 9, 0, 1), .3);
+    if (!melt) return;
+    if (!moved) { moved = .001; layer.prepend(trip.canvas); layer.classList.add('deep'); bodies.forEach((b) => { if (b.inside) free(b); }); root.classList.add('bare'); }
+    if (moved < 1) { moved = Math.min(1, moved + dt); trip.canvas.style.opacity = moved; }
+    rush = Math.max(0, rush - dt * .5); flow += dt * (1 + .3 * rush);
+    if (hole === 1 && !rested) { rested = true; document.dispatchEvent(new CustomEvent('wild', { detail: { wild, flood: 1, rest: true } })); } // out of sight now
+    print(); assemble(dt);
+    const m = least(); try { trip.draw({ gap, melt, hole, time: age, flow, elves, speaker: age - since < .6 + saying.length / 17 ? speaker : -9, eye: [clamp((hand.x - W / 2) / m * 2, -1, 1), clamp((H / 2 - hand.y) / m * 2, -1, 1)] }); } catch { trip = null; layer.classList.remove('deep'); hole = 0; }
+  }
   function tick(now) {
     frame = requestAnimationFrame(tick);
-    const dt = Math.min(.033, (now - last) / 1000); last = now; age += dt; spent = .1 * 10 ** (age / DECADE);
+    const gap = (now - last) / 1000, dt = clamp(gap, 0, .033); last = now; age += dt; spent = .1 * 10 ** (age / DECADE);
     const gone = spent >= 1000; if (gone && !over) { blast(W / 2, H * .45, 1700); change = age + 1.4; }
     over = gone ? clamp((age - 4 * DECADE) / 45, .01, 1) : 0; // and after that it keeps building
     value.textContent = 'ε = ' + (gone ? '∞' : spent < 1 ? spent.toFixed(2) : spent < 10 ? spent.toFixed(1) : Math.round(spent));
-    const words = gone ? 'No privacy left' : spent <= 1 ? 'Strong privacy' : spent <= 10 ? 'Reasonable privacy' : 'Weak privacy';
+    meter.style.setProperty('--spent', Math.round(upto(.1, 1000) * 100) + '%');
+    const words = elves[0].awake ? 'They know who you are' : hole ? 'No way back' : gone ? 'No privacy left' : spent <= 1 ? 'Strong privacy' : spent <= 10 ? 'Reasonable privacy' : 'Weak privacy';
     if (verdict.textContent !== words) verdict.textContent = words;
 
     // The pattern spreads over the page, then gets rougher.
-    const level = Math.max(.02, Math.round(upto(.15, 1000) * 50) / 50); if (level !== wild) { wild = level; document.dispatchEvent(new CustomEvent('wild', { detail: { wild, flood: Math.max(.002, upto(.4, 40)) } })); }
+    const level = Math.max(.02, Math.round(upto(.15, 1000) * 50) / 50); if (level !== wild && !rested) { wild = level; document.dispatchEvent(new CustomEvent('wild', { detail: { wild, flood: Math.max(.002, upto(.4, 40)) } })); }
     if (!lit && spent > 2.2) { lit = true; root.classList.add('lit'); for (const b of bodies) if (b.awake) b.el.style.color = '#fff'; }
     if (spent > 45 && !root.classList.contains('bare')) { bodies.forEach((b) => { if (b.big) free(b); else if (b.inside) wake(b); }); root.classList.add('bare'); }
 
@@ -227,31 +308,33 @@ window.chaos = () => {
     if (often(1.2 + 14 * upto(.2, 30), dt)) { const b = pick(bodies.filter((o) => o.text && !o.flick && near(o))); if (b) { wake(b); const i = Math.floor(Math.random() * b.text.length), was = b.text[i], now = pick(HEX); b.flick = true; b.text[i] = now; write(b); setTimeout(() => { b.flick = false; if (b.text[i] === now) { b.text[i] = was; write(b); } }, 420 - 280 * upto(.1, 5)); } }
     if (spent > .4 && often(.5 + 1.5 * upto(.4, 3), dt)) { const b = pick(bodies.filter((o) => !o.loose && near(o))); if (b) { wake(b); b.a = spread(.05 + .3 * upto(.4, 3)); b.y += 2 + Math.random() * 9 * upto(.4, 3); } }
     if (spent > 1 && often(.5 + 4 * upto(1, 10) + 30 * upto(10, 40), dt)) { const tied = bodies.filter((b) => !b.loose && (b.inside ? near(b) : spent > 6)); if (tied.length) free(pick(tied)); }
-    if (gone && age > swell) { swell = age + 1.4 - over; for (let i = 0; i < 2 + 6 * over; i++) { const b = pick(bodies); if (b.loose) b.grow = b.big ? pick([.6, .8, 1, 1.2]) : pick([.7, 1, 1.6, 2.2]); } }
+    if (gone && !hole && age > swell) { swell = age + 1.4 - over; for (let i = 0; i < 2 + 6 * over; i++) { const b = pick(bodies); if (b.loose) b.grow = b.big ? pick([.6, .8, 1, 1.2]) : pick([.7, 1, 1.6, 2.2]); } }
 
     // Weightless at first. Gravity arrives at 10, tips over from 30, and gives up making sense at 100.
-    if (spent < 10) { mood = 'drift'; pull = .12 + .9 * upto(1, 10); }
+    if (hole) mood = 'drift';
+    else if (spent < 10) { mood = 'drift'; pull = .12 + .9 * upto(1, 10); }
     else if (spent < 30) { mood = 'down'; pull = .15 + .85 * upto(10, 25); change = age; }
     else if (age > change) {
       const was = mood, from = spent < 100 ? ['down', 'left', 'right', 'up'] : Object.keys(moods); do mood = pick(from); while (mood === was);
       if (was === 'clump') blast(W / 2, H * .42, 1000 + 900 * upto(100, 1000)); else if (over && often(.6, 1)) blast(W * Math.random(), H * Math.random(), 900 + 900 * over);
       pull = .75 + .35 * upto(30, 1000) + 1.1 * over; change = age + (4.6 - 1.8 * upto(30, 1000) - 1.7 * over) * (.8 + .4 * Math.random());
     }
-    step(dt / 2, age); step(dt / 2, age);
-    for (const b of bodies) if (b.loose && b.inside) for (const w of walls) { const at = touch(b, w); if (at) hit(b, w, at); } // nothing gets squeezed out
-    const shiver = 2.4 * upto(.25, 8); for (const b of bodies) if (b.loose) place(b); else if (b.awake) place(b, spread(shiver), spread(shiver));
+    if (hole) fly(dt); else { step(dt / 2, age); step(dt / 2, age); }
+    if (!hole) for (const b of bodies) if (b.loose && b.inside) for (const w of walls) { const at = touch(b, w); if (at) hit(b, w, at); } // nothing gets squeezed out
+    far(dt, gap);
+    const shiver = 2.4 * upto(.25, 8); if (!hole) for (const b of bodies) if (b.loose) place(b); else if (b.awake) place(b, spread(shiver), spread(shiver));
 
-    ink.clearRect(0, 0, W, H); ink.font = '600 16px ui-monospace,Menlo,Consolas,monospace';
+    ink.clearRect(0, 0, W, H); ink.textAlign = 'left'; ink.font = '600 16px ui-monospace,Menlo,Consolas,monospace';
     bits = bits.filter((p) => (p.life -= dt * 1.3) > 0);
     for (const p of bits) { p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; ink.globalAlpha = Math.min(1, p.life * 2); ink.fillStyle = p.c; if (p.t) ink.fillText(p.t, p.x, p.y); else ink.fillRect(Math.round(p.x / 4) * 4, Math.round(p.y / 4) * 4, p.size, p.size); }
-    ink.globalAlpha = 1;
+    ink.globalAlpha = 1; if (hole) talk();
   }
 
   // Everything goes back to where it was, then the layer goes.
   let healing = false;
   function heal() {
-    if (healing) return; healing = true; cancelAnimationFrame(frame); ink.clearRect(0, 0, W, H); meter.remove();
-    root.classList.add('healing'); root.classList.remove('chaos', 'lit', 'bare'); layer.classList.add('home'); layer.offsetWidth;
+    if (healing) return; healing = true; cancelAnimationFrame(frame); ink.clearRect(0, 0, W, H); seen.disconnect(); meter.remove(); if (hole) bodies.forEach((b) => place(b));
+    root.classList.add('healing'); root.classList.remove('chaos', 'lit', 'bare'); layer.offsetWidth; layer.classList.add('home'); layer.classList.remove('deep'); if (trip) trip.canvas.style.opacity = ''; layer.offsetWidth;
     for (const b of bodies) { clearTimeout(b.red); if (b.text) { b.text = [...b.was]; write(b); } b.el.style.transition = ''; b.el.style.color = b.from; b.a = Math.round(b.a / 6.2832) * 6.2832; b.k = 1; [b.x, b.y] = b.home; if (resized) b.el.style.opacity = 0; place(b); }
     let k = 1; const calm = setInterval(() => { k = Math.max(0, k - .1); document.dispatchEvent(new CustomEvent('wild', { detail: { wild: wild * k, flood: k } })); if (!k) clearInterval(calm); }, 45);
     setTimeout(done, 900);
@@ -260,7 +343,7 @@ window.chaos = () => {
     if (!running) return; running = false; cancelAnimationFrame(frame);
     removeEventListener('keydown', keys); removeEventListener('resize', fit); removeEventListener('pagehide', done);
     document.dispatchEvent(new CustomEvent('wild', { detail: { wild: 0, flood: 0 } })); window.CSS?.highlights?.delete('gone'); hidden.forEach((e) => { e.style.visibility = ''; });
-    layer.remove(); meter.remove(); parts.forEach((p) => { p.inert = false; }); root.classList.remove('chaos', 'healing', 'lit', 'bare');
+    trip?.end(); layer.remove(); meter.remove(); parts.forEach((p) => { p.inert = false; }); root.classList.remove('chaos', 'healing', 'lit', 'bare');
     document.getElementById('blow')?.focus({ preventScroll: true });
   }
   restore.addEventListener('click', heal);

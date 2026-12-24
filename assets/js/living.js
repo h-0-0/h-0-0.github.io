@@ -60,10 +60,10 @@ void main(){
     if (clear > .5) k.z = 9.;
     else if (wild > 0.) c = mix(c, vec3(.72, .1, .2) * (.45 + .75 * band), step(20., k.y) * step(1. - .22 * wild, wander(floor((local + fray * 1.4) / k.y) + 70., .3)));
     if (cut > 0.) {
-      vec2 spot = local + (drift * 1.6 + fray * 2.2) * cut;
+      vec2 spot = local + (drift * 1.6 + fray * 2.2) * min(cut, 1.);
       float letter = texture2D(type, spot / size).a;
       if (k.z < 2.) { // under the bigger blocks the letters are pixelated too
-        float dot = (k.z < 1. ? 20. : 13.) * cut; spot = (floor((local + fray * 1.4) / dot) + .5) * dot;
+        float dot = (k.z < 1. ? 20. : 13.) * clamp(cut * .45, .25, 1.); spot = (floor((local + fray * 1.4) / dot) + .5) * dot;
         letter = 0.;
         for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) letter += texture2D(type, (spot + dot * .33 * vec2(float(x), float(y))) / size).a / 9.;
         letter = step(.5, letter);
@@ -96,7 +96,7 @@ const u = {}; for (const n of 'size origin pointer ink scale time frame lift rel
 
 const root = document.documentElement, dark = matchMedia('(prefers-color-scheme:dark)'), calm = matchMedia('(prefers-reduced-motion:reduce)');
 const button = document.getElementById('still');
-let quality = 1, slow = false, held = false, costs = [], last = 0, waiting = 0, lift = 0, aim = 0, wild = 0, flood = 0, extra = 0, before = 0;
+let quality = 1, slow = false, held = false, costs = [], last = 0, waiting = 0, lift = 0, aim = 0, wild = 0, flood = 0, extra = 0, before = 0, rest = false;
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 try { held = localStorage.getItem('still') === '1'; } catch {}
 
@@ -120,7 +120,7 @@ function letters(s) {
   gl.bindTexture(gl.TEXTURE_2D, s.texture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m);
   for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  s.cut = Math.min(1, parseFloat(css.fontSize) / 120); // small titles fray less
+  s.cut = parseFloat(css.fontSize) / 120; // small titles fray less, and get smaller blocks
   s.words.classList.add('cut');
 }
 function measure() {
@@ -162,7 +162,7 @@ function draw(only) {
     }
   }
 }
-const moving = () => all.some((s) => s.seen && !s.empty) && (!held || wild) && !slow && !calm.matches && !document.hidden;
+const moving = () => all.some((s) => s.seen && !s.empty) && (!held || wild) && !rest && !slow && !calm.matches && !document.hidden;
 function tick(now) {
   waiting = 0;
   if (!moving()) return;
@@ -180,7 +180,7 @@ calm.addEventListener('change', () => { label(); go(); });
 dark.addEventListener('change', measure);
 new MutationObserver(measure).observe(root, { attributeFilter: ['data-mode'] });
 document.addEventListener('visibilitychange', go);
-document.addEventListener('wild', (e) => { const turned = !wild !== !e.detail.wild; ({ wild, flood } = e.detail); if (!wild) for (const s of all) s.gone = null; if (turned) measure(); else if (!moving()) draw(); go(); });
+document.addEventListener('wild', (e) => { const turned = !wild !== !e.detail.wild; ({ wild, flood, rest = false } = e.detail); if (!wild) for (const s of all) s.gone = null; if (turned) measure(); else if (!moving()) draw(); go(); });
 addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; if (!aim) { mouse.x = e.clientX; mouse.y = e.clientY; } mouse.tx = e.clientX; mouse.ty = e.clientY; aim = .3; }, { passive: true });
 let lifted;
 addEventListener('pointerdown', (e) => {
