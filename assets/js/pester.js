@@ -2,9 +2,11 @@
 // when you fall for it. They ask for nothing and send nothing: there is nowhere to type, every
 // button only turns the pop-up over, and each one says that it is pretend. Keep it that way,
 // and don't use the names of real companies.
-window.pester = ({ fact, ding, fell, home, taken }) => {
+window.pester = ({ fact, ding, pressed, home, taken }) => {
   const pick = (list) => list[Math.floor(Math.random() * list.length)], clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
   const box = document.createElement('div'); box.className = 'pops';
+  // Any press on a pop-up, closing it included, counts as a press on the page.
+  box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const r = b.getBoundingClientRect(); pressed(r.left + r.width / 2, r.top + r.height / 2); }, true);
 
   // The real ones use whatever the browser gives away, so these do too.
   const ADS = [
@@ -16,7 +18,7 @@ window.pester = ({ fact, ding, fell, home, taken }) => {
     () => ['Double your money', '×2', 'Send us 1 coin and get 2 back! For the next four minutes only.', 'Send 1 coin', 'You get none back. These often run on a famous person\'s stolen account.'],
     () => ['New message', '…', 'Hi Mum, I dropped my phone down the toilet. This is my new number, can you text me on it?', 'Text back', 'The next message needs money, today. Ring the old number.'],
     () => ['Journal of Everything', '§', 'Dear Esteemed Professor, we read your paper with great joy and invite you to send us another by Friday.', 'Submit (only $1,999)', 'It prints anything that comes with $1,999. Nobody there has read the paper.'],
-    () => ['We value your privacy', '%', 'We and our 1,847 partners would like to follow you around for ever.', 'Accept all', 'This one is mostly legal. The partners are companies that buy what you read. When this page really wants something, it says "This one is real".', { no: 'Choose from 1,847 partners' }],
+    () => ['We value your privacy', '%', 'We and our 1,847 partners would like to follow you around for ever.', 'Accept all', 'This one is mostly legal. The partners are companies that buy what you read.', { no: 'Choose from 1,847 partners' }],
     (o) => o.memory && ['Low memory', '!', `You only have ${o.memory} of memory. Download more for free!`, 'Download memory', `Memory is a part inside the computer, so it can't be downloaded. You would get something else. It knew about your ${o.memory} because ${o.name || 'your browser'} told it.`],
     (o) => o.city && ['Near you', '♥', `3 lonely neural networks near ${o.city} want to talk to you.`, 'Talk to them', `Nobody is near ${o.city}. That came from the time zone on your clock. The real ones chat for weeks before they need money.`],
     () => ['Wait! Don\'t go!', '✉', 'Join our newsletter and get 10% off this PhD.', 'Yes please', 'Not a scam, only rude. Making you insult yourself to say no is called confirmshaming.', { no: 'No, I hate saving money', shy: true }],
@@ -43,7 +45,7 @@ window.pester = ({ fact, ding, fell, home, taken }) => {
     const foot = make('small', '', 'Pretend pop-up. ', el); if (extra.last) foot.remove(); else make('button', '', 'Block them all', foot).addEventListener('click', block);
     x_.addEventListener('click', () => { drop(p); if (!p.over && !extra.quiet) more(p); });
     if (extra.shy) x_.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && p.dodged < 2 && !p.over) { p.dodged++; top.classList.toggle('flip'); } });
-    yes.addEventListener('click', () => { if (p.over || extra.then) { drop(p); extra.then?.(p); return; } turn(p); fell(p.x, p.y); }); no?.addEventListener('click', () => { if (extra.then) { drop(p); extra.then(p); } else turn(p); });
+    yes.addEventListener('click', () => { if (p.over || extra.then) { drop(p); extra.then?.(p); return; } turn(p); }); no?.addEventListener('click', () => { if (extra.then) { drop(p); extra.then(p); } else turn(p); });
     const turn = () => { // the other side: how it works
       p.over = true; p.held = true; p.tail = null; el.className = 'pop over'; top.className = 'pop-top'; top.firstChild.textContent = 'How that one works'; words.textContent = how; body.querySelector('i')?.remove(); no?.remove(); yes.textContent = 'OK'; foot.remove(); size(p); p.k = Math.min(p.k, 1.1); p.left = now + 25;
     };
